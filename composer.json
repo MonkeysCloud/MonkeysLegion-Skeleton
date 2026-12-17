@@ -61,13 +61,8 @@
         "optimize-autoloader": true
     },
     "scripts": {
-        "post-create-project-cmd": [
-            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
-            "@php vendor/bin/ml key:generate"
-        ],
-        "post-install-cmd": [
-            "@php vendor/bin/ml key:generate --if-missing"
-        ],
+        "post-create-project-cmd": "@php bin/bootstrap-env.php",
+        "post-install-cmd": "@php bin/bootstrap-env.php",
         "dev": "php -S localhost:8080 server.php",
         "serve": "php vendor/bin/dev-server",
         "server:start": "php vendor/bin/dev-server",

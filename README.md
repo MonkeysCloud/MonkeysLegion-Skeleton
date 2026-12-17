@@ -74,12 +74,11 @@ Built on attribute-first routing, property hooks, asymmetric visibility, and a z
 composer create-project monkeyscloud/monkeyslegion-skeleton my-app
 cd my-app
 
-cp .env.example .env
-php ml key:generate
-
 composer serve
 # → http://127.0.0.1:8000
 ```
+
+Composer creates `.env` and generates `APP_KEY` for a new local project. Set a unique `JWT_SECRET` before using JWT authentication, and review the public routes in `config/auth.mlc` before deploying. Never commit `.env`.
 
 ### Frontend Setup (Inertia.js + Vite)
 
