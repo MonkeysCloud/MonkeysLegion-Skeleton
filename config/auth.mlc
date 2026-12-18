@@ -5,8 +5,8 @@
 # Generate a secure secret: php -r "echo bin2hex(random_bytes(32));"
 
 auth {
-    # JWT Secret (REQUIRED - change in production!)
-    jwt_secret      = "changeme-use-at-least-32-characters-of-randomness"
+    # Configure a unique JWT_SECRET before enabling JWT authentication.
+    jwt_secret      = ${JWT_SECRET}
     
     # Token TTLs (seconds)
     access_ttl      = 1800      # 30 minutes
