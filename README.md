@@ -78,7 +78,9 @@ composer serve
 # → http://127.0.0.1:8000
 ```
 
-Composer creates `.env` and generates `APP_KEY` for a new local project. Set a unique `JWT_SECRET` before using JWT authentication, and review the public routes in `config/auth.mlc` before deploying. Never commit `.env`.
+Composer creates `.env` from `.env.example` if needed and generates separate random values for missing or blank `APP_KEY` and `JWT_SECRET`. Existing non-empty values are kept. If you installed with `--no-scripts` or copied an older `.env`, run `php bin/bootstrap-env.php` before starting the server.
+
+For deployed environments, manage both secrets separately in your deployment configuration. Never commit `.env`. Review the public routes in `config/auth.mlc` before deploying.
 
 ### Frontend Setup (Inertia.js + Vite)
 
