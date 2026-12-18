@@ -63,6 +63,7 @@
     "scripts": {
         "post-create-project-cmd": "@php bin/bootstrap-env.php",
         "post-install-cmd": "@php bin/bootstrap-env.php",
+        "post-update-cmd": "@php bin/bootstrap-env.php",
         "dev": "php -S localhost:8080 server.php",
         "serve": "php vendor/bin/dev-server",
         "server:start": "php vendor/bin/dev-server",
