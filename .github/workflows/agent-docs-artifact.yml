@@ -1,0 +1,92 @@
+name: Build versioned agent docs artifact
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/agent-docs-artifact.yml'
+      - 'bin/*agent-docs*'
+      - 'bin/tests/*agent-docs*'
+      - 'docker/agent-docs/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/agent-docs-artifact.yml'
+      - 'bin/*agent-docs*'
+      - 'bin/tests/*agent-docs*'
+      - 'docker/agent-docs/**'
+  workflow_dispatch:
+    inputs:
+      latest:
+        description: Default 2.x Skeleton tag
+        required: true
+        type: string
+        default: '2.2.1'
+      releases:
+        description: Space-separated 2.x Skeleton tags to include
+        required: true
+        type: string
+        default: '2.2.0 2.2.1'
+      publish:
+        description: Deploy to GitHub Pages (main only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    env:
+      LATEST: ${{ inputs.latest || '2.2.1' }}
+      RELEASES: ${{ inputs.releases || '2.2.0 2.2.1' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+      - name: Test documentation tooling
+        run: node --test bin/tests/export-agent-docs.test.mjs bin/tests/build-agent-docs-site.test.mjs
+      - name: Assemble tagged guides
+        run: |
+          read -r -a tags <<< "$RELEASES"
+          bash bin/build-agent-docs-release.sh "$RUNNER_TEMP/agent-docs" "$LATEST" "${tags[@]}"
+      - name: Smoke-test the served artifact
+        run: |
+          read -r -a tags <<< "$RELEASES"
+          retained="$LATEST"
+          for tag in "${tags[@]}"; do
+            if [ "$tag" != "$LATEST" ]; then retained="$tag"; break; fi
+          done
+          bash bin/tests/agent-docs-nginx-rehearsal.sh "$RUNNER_TEMP/agent-docs" "$LATEST" "$retained"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: agent-docs-${{ env.LATEST }}
+          path: ${{ runner.temp }}/agent-docs/
+          if-no-files-found: error
+      - name: Prepare Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: ${{ runner.temp }}/agent-docs/
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: docs
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: agent-docs-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy verified artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
