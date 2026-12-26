@@ -30,8 +30,13 @@ final class HomeController
     )]
     public function index(): Response
     {
+        return $this->renderWelcome('Welcome — MonkeysLegion v2');
+    }
+
+    public function renderWelcome(string $title): Response
+    {
         $html = $this->renderer->render('home', [
-            'title'       => 'Welcome — MonkeysLegion v2',
+            'title'       => $title,
             'phpVersion'  => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION,
             'mlVersion'   => 'v2.0',
             'environment' => $_ENV['APP_ENV'] ?? 'dev',

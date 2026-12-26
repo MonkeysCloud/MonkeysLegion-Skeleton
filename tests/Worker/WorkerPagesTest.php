@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Worker;
 
-use MonkeysLegion\Framework\Application;
-use MonkeysLegion\Framework\Kernel;
+use App\Service\SequentialWorker;
 use MonkeysLegion\Http\Message\ServerRequest;
 use MonkeysLegion\Http\Message\Stream;
 use MonkeysLegion\Http\Message\Uri;
@@ -13,6 +12,7 @@ use MonkeysLegion\Testing\WorkerTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
 #[RunTestsInSeparateProcesses]
@@ -20,8 +20,16 @@ final class WorkerPagesTest extends WorkerTestCase
 {
     public static function pages(): iterable
     {
-        yield 'home after a missing route' => ['/worker-fixture-missing', '/', 200, 'Welcome'];
-        yield 'missing route after home' => ['/', '/worker-fixture-missing', 404, 'Not Found'];
+        $routes = [
+            '/' => [200, 'Welcome'],
+            '/about' => [200, 'About MonkeysLegion'],
+            '/worker-fixture-missing' => [404, 'Not Found'],
+        ];
+        foreach (array_keys($routes) as $warmup) {
+            foreach ($routes as $probe => [$status, $title]) {
+                yield "$probe after $warmup" => [$warmup, $probe, $status, $title];
+            }
+        }
     }
 
     #[DataProvider('pages')]
@@ -43,16 +51,16 @@ final class WorkerPagesTest extends WorkerTestCase
             $_ENV[$key] = $value;
         }
         $this->assertRequestIsolation(
-            static function () use ($basePath): RequestHandlerInterface {
-                $app = Application::createWorker($basePath);
-                return (new Kernel($app->boot(), $app))->sequentialHandler();
-            },
-            static fn () => new ServerRequest('GET', new Uri($warmup), Stream::empty()),
-            static fn () => new ServerRequest('GET', new Uri($path), Stream::empty()),
+            static fn (): RequestHandlerInterface => SequentialWorker::create($basePath),
+            static fn (): ServerRequestInterface => self::request($warmup, 'fr', '192.0.2.1'),
+            static fn (): ServerRequestInterface => self::request($path, 'en', '192.0.2.2'),
             static function (ResponseInterface $response) use ($title, $status): array {
                 $body = (string) $response->getBody();
                 self::assertSame($status, $response->getStatusCode());
                 self::assertStringContainsString($title, $body);
+                if ($status === 200) {
+                    self::assertStringContainsString('Documentation', $body);
+                }
                 self::assertStringStartsWith($status === 200 ? 'text/html' : 'text/plain', $response->getHeaderLine('Content-Type'));
                 return [
                     'status' => $response->getStatusCode(),
@@ -61,6 +69,17 @@ final class WorkerPagesTest extends WorkerTestCase
                     'body' => $body,
                 ];
             },
+        );
+    }
+
+    private static function request(string $path, string $locale, string $client): ServerRequestInterface
+    {
+        return new ServerRequest(
+            'GET',
+            new Uri($path),
+            Stream::empty(),
+            headers: ['Accept-Language' => $locale],
+            serverParams: ['REMOTE_ADDR' => $client],
         );
     }
 }

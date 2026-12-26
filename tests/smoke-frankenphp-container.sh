@@ -43,7 +43,11 @@ for ((i=0; i<30; i++)); do
 done
 [[ $ready == true ]]
 for ((i=0; i<255; i++)); do
-    probe / '<title>Welcome'
+    if ((i % 2 == 0)); then
+        probe / '<title>Welcome'
+    else
+        probe /about '<title>About MonkeysLegion'
+    fi
 done
 curl -fsS --max-time 5 -D "$work/headers" -o "$work/body" "$endpoint/assets/css/app.css"
 test -s "$work/body"
