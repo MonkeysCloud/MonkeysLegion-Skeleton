@@ -10,5 +10,5 @@ cors {
     allow_headers     = ["Content-Type", "Authorization", "X-Requested-With"]
     expose_headers    = ["X-Request-Id", "X-RateLimit-Remaining"]
     max_age           = 3600
-    supports_credentials = false
+    allow_credentials = false
 }
