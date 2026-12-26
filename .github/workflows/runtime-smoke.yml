@@ -33,3 +33,10 @@ jobs:
             'monkeyscloud/monkeyslegion-testing:^1.2' 'monkeyscloud/monkeyslegion-tenancy:1.1.0'
           composer install --no-interaction --prefer-dist --no-scripts --no-plugins
       - run: vendor/bin/phpunit --fail-on-skipped --fail-on-warning --do-not-cache-result tests/Worker
+  worker-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: docker build -f docker/frankenphp/Dockerfile -t ml-worker:ci .
+      - run: bash tests/smoke-frankenphp-container.sh ml-worker:ci

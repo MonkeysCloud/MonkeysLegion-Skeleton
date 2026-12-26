@@ -1,0 +1,24 @@
+{
+	admin off
+	grace_period 10s
+	frankenphp {
+		num_threads 4
+		max_threads 8
+	}
+}
+
+http://:8080 {
+	root * /app/public
+	handle /assets/* {
+		file_server
+	}
+	handle {
+		php_server {
+			worker {
+				file /app/bin/frankenphp-worker.php
+				num 1
+				match /*
+			}
+		}
+	}
+}

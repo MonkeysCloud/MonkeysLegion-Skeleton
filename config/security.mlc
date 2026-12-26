@@ -46,14 +46,8 @@ security {
 
     # ── CSRF Protection ───────────────────────────────────────────────────────
     csrf {
-        enabled      = ${CSRF_ENABLED:true}
-        # Stateful CSRF (session-based) or stateless (double-submit cookie)
-        mode         = ${CSRF_MODE:"stateless"}
         token_field  = "_csrf"
         header_name  = "X-CSRF-Token"
-        cookie_name  = "csrf_token"
-        token_length = 32
-        secure_cookie = ${CSRF_SECURE_COOKIE:true}
         # URI prefixes that bypass CSRF (e.g. API endpoints using JWT)
         except = ["/api/"]
     }
