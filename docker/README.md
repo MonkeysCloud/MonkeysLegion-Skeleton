@@ -91,6 +91,10 @@ To switch back to dev mode, set `APP_ENV=development` in `.env` and restart:
 docker compose restart app
 ```
 
+## Experimental RoadRunner
+
+See the [loopback RoadRunner guide](roadrunner/README.md) for the opt-in sequential worker. The default Docker Compose stack still uses PHP-FPM.
+
 ## Volumes
 
 Persistent data is stored in named Docker volumes:
