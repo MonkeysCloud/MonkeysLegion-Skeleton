@@ -643,7 +643,7 @@ php tests/Performance/benchmark_detailed.php
 - **PHP 8.4+** — Required for property hooks and asymmetric visibility
 - **MySQL 8.4** — Recommended database
 - **Composer 2.x** — Dependency management
-- **Node.js 18+** — For Vite + Inertia.js (optional, frontend only)
+- **Node.js 22.12+ (or 20.19+ on the Node 20 line)** — For Vite + Inertia.js (optional, frontend only)
 
 ### Recommended PHP Extensions
 
