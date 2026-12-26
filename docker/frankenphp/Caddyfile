@@ -9,7 +9,8 @@
 
 http://:8080 {
 	root * /app/public
-	handle /assets/* {
+	@static path /assets/* /build/*
+	handle @static {
 		file_server
 	}
 	handle {

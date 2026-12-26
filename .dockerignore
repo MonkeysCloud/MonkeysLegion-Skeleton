@@ -10,8 +10,10 @@ node_modules/
 # ── Docker artifacts ──────────────────────────────────────────────────────────
 # Exclude docker compose/README but KEEP docker/php/* and docker/nginx/* (needed by Dockerfiles)
 docker/README.md
-docker-compose.yml
+docker-compose*.yml
 .dockerignore
+.env
+.env.*
 
 # ── Cache & runtime (regenerated inside container) ───────────────────────────
 var/cache/*

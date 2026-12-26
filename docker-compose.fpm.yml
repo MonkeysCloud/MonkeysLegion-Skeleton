@@ -1,0 +1,26 @@
+# Use with the base Compose file. Requires Docker Compose v2.24.4+ for !override.
+services:
+    app:
+        build:
+            dockerfile: docker/php/Dockerfile
+        working_dir: /var/www/html
+        ports: !reset []
+        volumes: !override
+            - .:/var/www/html
+            - /var/www/html/vendor
+            - /var/www/html/var/cache
+    node:
+        environment:
+            ML_VITE_PHP_ORIGIN: http://nginx
+    nginx:
+        image: nginx:alpine
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:${ML_HTTP_PORT:-8000}:80"
+        volumes:
+            - .:/var/www/html:ro
+            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+        depends_on:
+            - app
+        networks:
+            - ml-network

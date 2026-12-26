@@ -1,6 +1,6 @@
-# Opt-in FrankenPHP container
+# FrankenPHP container
 
-PHP-FPM remains the supported default. This image is a deployment candidate for sequential, fully buffered workloads. The default Docker Compose stack and application Composer manifest are unchanged.
+FrankenPHP is the default Docker Compose runtime. The Skeleton image is generally available for sequential HTTP workloads with fully buffered responses. The normal application Composer manifest is unchanged. For request-dependent streaming or libraries that require per-request process cleanup, use the [PHP-FPM fallback](../README.md#runtime-selection). This support commitment is for the Skeleton image, not a blanket GA claim for every framework package or a hosted certification.
 
 ```sh
 docker build -f docker/frankenphp/Dockerfile -t ml-worker:local .

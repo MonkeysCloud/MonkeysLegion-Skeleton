@@ -10,7 +10,7 @@ COPY composer.json ./
 COPY app app
 COPY src src
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer require --no-interaction --no-scripts --no-plugins --no-update \
-    monkeyscloud/monkeyslegion:2.3.0 monkeyscloud/monkeyslegion-runtime:0.1.0 \
+    monkeyscloud/monkeyslegion:2.3.1 monkeyscloud/monkeyslegion-runtime:0.1.0 \
     && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --no-dev --prefer-dist \
         --no-plugins --no-scripts --optimize-autoloader \
     && composer check-platform-reqs --no-dev
@@ -20,12 +20,13 @@ COPY --from=build /app /app
 COPY config config
 COPY resources resources
 COPY public public
-COPY bin/frankenphp-worker.php bin/frankenphp-worker.php
+COPY bin bin
+COPY database database
 COPY docker/frankenphp/Caddyfile /etc/caddy/Caddyfile
 RUN setcap -r /usr/local/bin/frankenphp \
     && install -d -o www-data -g www-data /app/var/cache /app/var/log /app/var/logs /app/var/sessions \
     /app/storage/cache /app/storage/logs /app/storage/logs/audit /tmp/ml-data /tmp/ml-config
-ENV ML_EXPERIMENTAL_WORKER=1 APP_ENV=production APP_DEBUG=false \
+ENV ML_FRANKENPHP_WORKER=1 APP_ENV=production APP_DEBUG=false \
     XDG_CONFIG_HOME=/tmp/ml-config XDG_DATA_HOME=/tmp/ml-data
 USER www-data
 EXPOSE 8080
