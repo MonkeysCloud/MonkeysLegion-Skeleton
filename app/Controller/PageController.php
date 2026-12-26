@@ -5,7 +5,6 @@ namespace App\Controller;
 
 use MonkeysLegion\Router\Attributes\Route;
 use MonkeysLegion\Http\Message\Response;
-use MonkeysLegion\Template\Renderer;
 
 /**
  * Static web pages.
@@ -13,7 +12,7 @@ use MonkeysLegion\Template\Renderer;
 final class PageController
 {
     public function __construct(
-        private readonly Renderer $renderer,
+        private readonly HomeController $welcome,
     ) {}
 
     #[Route(
@@ -25,10 +24,6 @@ final class PageController
     )]
     public function about(): Response
     {
-        $html = $this->renderer->render('home', [
-            'title' => 'About MonkeysLegion',
-        ]);
-
-        return Response::html($html);
+        return $this->welcome->renderWelcome('About MonkeysLegion');
     }
 }

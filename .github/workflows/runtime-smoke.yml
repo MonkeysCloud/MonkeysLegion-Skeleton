@@ -28,9 +28,9 @@ jobs:
           coverage: none
       - name: Install published worker fixture dependencies
         run: |
-          composer require --no-update --no-interaction 'monkeyscloud/monkeyslegion:2.3.0'
+          composer require --no-update --no-interaction 'monkeyscloud/monkeyslegion:2.3.1'
           composer require --dev --no-update --no-interaction \
-            'monkeyscloud/monkeyslegion-testing:^1.2' 'monkeyscloud/monkeyslegion-tenancy:1.1.0'
+            'monkeyscloud/monkeyslegion-testing:^1.2' 'monkeyscloud/monkeyslegion-tenancy:1.1.1'
           composer install --no-interaction --prefer-dist --no-scripts --no-plugins
       - run: vendor/bin/phpunit --fail-on-skipped --fail-on-warning --do-not-cache-result tests/Worker
   worker-container:
