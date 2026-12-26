@@ -21,7 +21,7 @@ sed "s/127\.0\.0\.1:8082/127.0.0.1:$port/" docker/roadrunner/rr.experimental.yam
 secret() { php -r 'echo "a", bin2hex(random_bytes(32));'; }
 APP_ENV=testing APP_DEBUG=false APP_URL="http://127.0.0.1:$port" \
     APP_KEY="$(secret)" JWT_SECRET="$(secret)" SESSION_DRIVER=file QUEUE_DEFAULT=null \
-    ML_EXPERIMENTAL_WORKER=1 "$rr" serve -w "$PWD" -c "$work/rr.yaml" > "$work/server.log" 2>&1 &
+    ML_ROADRUNNER_WORKER=1 "$rr" serve -w "$PWD" -c "$work/rr.yaml" > "$work/server.log" 2>&1 &
 pid=$!
 endpoint=http://127.0.0.1:$port
 probe() {

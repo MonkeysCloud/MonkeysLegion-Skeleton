@@ -5,23 +5,22 @@ A complete Docker setup for local development and testing of the MonkeysLegion p
 ## Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) 24+
-- [Docker Compose](https://docs.docker.com/compose/install/) v2+
+- [Docker Compose](https://docs.docker.com/compose/install/) v2.24.4+ (required for the PHP-FPM override)
 
 ## Quick Start
 
 ```bash
-# Build and start all services
+# Fresh source checkout only: cp .env.docker .env
+# For a Composer install, keep .env and apply the Docker service settings below.
+php bin/bootstrap-env.php
 docker compose up -d --build
-
-# Generate the APP_KEY (first time only)
-docker compose exec app php bin/ml key:generate
 ```
 
 ## Service URLs
 
 | Service       | URL                        | Purpose                          |
 |---------------|----------------------------|----------------------------------|
-| **App**       | http://localhost:8000      | PHP application (nginx → PHP-FPM)|
+| **App**       | http://localhost:8000      | PHP application (FrankenPHP worker)|
 | **Vite HMR**  | http://localhost:5173      | Vite dev server (hot reload)     |
 | **Adminer**   | http://localhost:8080      | PostgreSQL DB management UI      |
 | **Mailpit**   | http://localhost:8025      | Email testing inbox              |
@@ -54,10 +53,9 @@ docker compose logs -f app        # Follow app logs only
 # ── PHP / CLI ────────────────────────────────────────────────────────────────
 docker compose exec app bash                      # SSH into PHP container
 docker compose exec app php bin/ml list            # List CLI commands
-docker compose exec app php bin/ml key:generate    # Generate APP_KEY
-docker compose exec app composer test              # Run tests
-docker compose exec app composer test:unit         # Run unit tests only
-docker compose exec app composer phpstan           # Run static analysis
+composer test                                     # Run tests on the host with dev dependencies
+composer test:unit                                # Run unit tests on the host
+composer phpstan                                  # Run static analysis on the host
 
 # ── Frontend ─────────────────────────────────────────────────────────────────
 docker compose logs -f node                       # Watch Vite dev server logs
@@ -81,19 +79,28 @@ docker compose run --rm node-build
 # Edit .env: APP_ENV=production, APP_DEBUG=false
 
 # 3. Restart the app container
-docker compose restart app
+docker compose up -d --force-recreate app
 
 # 4. Visit http://localhost:8000 — assets served from built manifest
 ```
 
 To switch back to dev mode, set `APP_ENV=development` in `.env` and restart:
 ```bash
-docker compose restart app
+docker compose up -d --force-recreate app
 ```
 
-## Experimental RoadRunner
+## Runtime selection
 
-See the [loopback RoadRunner guide](roadrunner/README.md) for the opt-in sequential worker. The default Docker Compose stack still uses PHP-FPM.
+FrankenPHP is the default Compose runtime for sequential, fully buffered responses. See the [FrankenPHP guide](frankenphp/README.md) for deployment constraints. [RoadRunner is opt-in beta](roadrunner/README.md); it does not change the default Composer dependencies.
+
+To switch to PHP-FPM, stop the default stack (do not use `-v`), then start the fallback with the same project name:
+
+```sh
+docker compose down
+docker compose -f docker-compose.yml -f docker-compose.fpm.yml up -d --build
+```
+
+Use both `-f` flags for subsequent fallback commands. To return to FrankenPHP, bring down the fallback with both flags and start the base stack. Named service volumes are retained in both directions. Use PHP-FPM for request-dependent streaming workloads and integrations that require a fresh PHP process state per request.
 
 ## Volumes
 
@@ -106,7 +113,7 @@ Persistent data is stored in named Docker volumes:
 | `meili_data`   | meilisearch | Meilisearch index data        |
 | `mailpit_data` | mailpit     | Mailpit stored messages       |
 
-Source code is bind-mounted for hot-reload during development.
+Vite source is bind-mounted for frontend hot reload. FrankenPHP PHP code is copied into the image; apply PHP changes with `docker compose up -d --build app`. PHP-FPM retains the source bind mount.
 
 ## Environment Configuration
 
@@ -125,14 +132,11 @@ See `.env.docker` for a full reference of Docker environment variables.
 
 ### Port already in use
 
-If a port is already in use on your host, edit `docker-compose.yml` and change the port mapping (e.g. `"8001:80"` instead of `"8000:80"`).
+Set `ML_HTTP_PORT`, `ML_POSTGRES_PORT`, or `ML_REDIS_PORT` before running Compose to change the corresponding host port. Set `APP_URL` in `.env` to match the chosen HTTP port.
 
 ### Composer dependencies not found
 
-The PHP container installs dependencies automatically on first start. To force reinstall:
-```bash
-docker compose exec app composer install
-```
+FrankenPHP installs production dependencies at build time. Rebuild `app` after updating the manifest. Install development tools on the host with `composer install`, or use the PHP-FPM fallback for its container-managed development dependencies.
 
 ### Vite dev server not connecting
 
@@ -143,7 +147,7 @@ docker compose logs node
 
 ### Permission issues on Linux
 
-If you see permission errors, the PHP container runs as `root` by default. For production, create a dedicated user. For dev, this is typically fine.
+The FrankenPHP image runs as `www-data`. Give the container read access to built frontend assets; app runtime directories are created in the image. The PHP-FPM development entry point initializes its bind-mounted runtime directories before starting FPM.
 
 ### Rebuild from scratch
 

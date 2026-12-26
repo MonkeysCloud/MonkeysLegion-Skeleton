@@ -23,7 +23,7 @@ export default defineConfig({
         // In Docker, proxy non-asset requests to the PHP app
         proxy: {
             '/build': {
-                target: 'http://localhost:8000',
+                target: process.env.ML_VITE_PHP_ORIGIN ?? 'http://localhost:8000',
                 changeOrigin: true,
             },
         },

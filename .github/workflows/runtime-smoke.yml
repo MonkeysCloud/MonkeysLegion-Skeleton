@@ -64,3 +64,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - run: docker build -f docker/frankenphp/Dockerfile -t ml-worker:ci .
       - run: bash tests/smoke-frankenphp-container.sh ml-worker:ci
+  compose-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        runtime: [frankenphp, fpm]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: bash tests/smoke-compose-runtime.sh '${{ matrix.runtime }}'

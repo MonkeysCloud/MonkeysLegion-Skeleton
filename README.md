@@ -82,6 +82,10 @@ Composer creates `.env` from `.env.example` if needed and generates separate ran
 
 For deployed environments, manage both secrets separately in your deployment configuration. Never commit `.env`. Review the public routes in `config/auth.mlc` before deploying.
 
+### Docker runtime
+
+[Docker Compose](docker/README.md) defaults to FrankenPHP for sequential HTTP workloads. PHP-FPM is available as a fallback, and [RoadRunner](docker/roadrunner/README.md) is opt-in beta. The host `composer serve` workflow is unchanged.
+
 ### Frontend Setup (Inertia.js + Vite)
 
 ```bash

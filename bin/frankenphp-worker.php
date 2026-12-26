@@ -13,8 +13,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
-if (!function_exists('frankenphp_handle_request') || getenv('ML_EXPERIMENTAL_WORKER') !== '1') {
-    throw new LogicException('Run this experimental entry point in FrankenPHP with ML_EXPERIMENTAL_WORKER=1.');
+if (!function_exists('frankenphp_handle_request')
+    || (getenv('ML_FRANKENPHP_WORKER') !== '1' && getenv('ML_EXPERIMENTAL_WORKER') !== '1')) {
+    throw new LogicException('Run this entry point in FrankenPHP with ML_FRANKENPHP_WORKER=1.');
 }
 
 $root = dirname(__DIR__);

@@ -9,8 +9,8 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use Spiral\RoadRunner\Http\PSR7Worker;
 use Spiral\RoadRunner\Worker;
 
-if (PHP_SAPI !== 'cli' || getenv('ML_EXPERIMENTAL_WORKER') !== '1') {
-    throw new LogicException('Run this experimental entry point in RoadRunner with ML_EXPERIMENTAL_WORKER=1.');
+if (PHP_SAPI !== 'cli' || (getenv('ML_ROADRUNNER_WORKER') !== '1' && getenv('ML_EXPERIMENTAL_WORKER') !== '1')) {
+    throw new LogicException('Run this beta entry point in RoadRunner with ML_ROADRUNNER_WORKER=1.');
 }
 
 $root = dirname(__DIR__);
