@@ -15,3 +15,21 @@ jobs:
       - run: vendor/bin/phpunit tests/Unit/BootstrapEnvTest.php
       - name: Smoke test the first HTTP request
         run: bash tests/smoke-runtime.sh
+  worker-isolation:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.4', '8.5']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Install published worker fixture dependencies
+        run: |
+          composer require --no-update --no-interaction 'monkeyscloud/monkeyslegion:2.3.0'
+          composer require --dev --no-update --no-interaction \
+            'monkeyscloud/monkeyslegion-testing:^1.2' 'monkeyscloud/monkeyslegion-tenancy:1.1.0'
+          composer install --no-interaction --prefer-dist --no-scripts --no-plugins
+      - run: vendor/bin/phpunit --fail-on-skipped --fail-on-warning --do-not-cache-result tests/Worker
