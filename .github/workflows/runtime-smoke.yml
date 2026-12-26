@@ -33,6 +33,30 @@ jobs:
             'monkeyscloud/monkeyslegion-testing:^1.2' 'monkeyscloud/monkeyslegion-tenancy:1.1.1'
           composer install --no-interaction --prefer-dist --no-scripts --no-plugins
       - run: vendor/bin/phpunit --fail-on-skipped --fail-on-warning --do-not-cache-result tests/Worker
+  roadrunner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Install optional runtime dependencies
+        run: |
+          composer require --no-update --no-interaction \
+            'monkeyscloud/monkeyslegion-runtime:0.1.0' 'nyholm/psr7:^1.8' 'spiral/roadrunner-http:^4.2'
+          composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-plugins
+      - name: Verify and run RoadRunner 3.5.1
+        run: |
+          cd "$RUNNER_TEMP"
+          archive=roadrunner-3.5.1-linux-amd64.tar.gz
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/roadrunner-server/roadrunner/releases/download/v3.5.1/$archive" -o "$archive"
+          echo "8cebcb0cd690aff289e9e0423b6d5f7a5bc37e011bf989c279d85af59bfc6446  $archive" | sha256sum --check
+          tar -xzf "$archive" roadrunner-3.5.1-linux-amd64/rr
+          cd "$GITHUB_WORKSPACE"
+          bash tests/smoke-roadrunner.sh "$RUNNER_TEMP/roadrunner-3.5.1-linux-amd64/rr"
   worker-container:
     runs-on: ubuntu-latest
     timeout-minutes: 15

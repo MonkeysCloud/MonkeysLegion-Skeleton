@@ -1,0 +1,9 @@
+version: '3'
+server:
+  command: 'php -d display_errors=stderr bin/roadrunner-worker.php'
+  relay: pipes
+http:
+  address: 127.0.0.1:8082
+  pool:
+    num_workers: 1
+    destroy_timeout: 5s
