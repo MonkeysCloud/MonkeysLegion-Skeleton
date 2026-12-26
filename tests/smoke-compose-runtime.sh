@@ -35,10 +35,20 @@ if [[ "$mode" == fpm ]]; then
     frontend=nginx; port=80
 fi
 cleanup() {
-    local status=$?
+    local status=$? cleanup_status=0
     if ((status != 0)); then "${compose[@]}" logs --tail 30 >&2 || true; fi
-    "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
-    rm -rf "$work"
+    if [[ "$mode" == fpm && ( -d "$work/app/var" || -d "$work/app/storage" ) ]]; then
+        # PHP-FPM's entrypoint changes ownership on these bind-mounted paths.
+        # Restore ownership on the disposable copy, even after the app stops.
+        "${compose[@]}" run --rm --no-deps --pull never --user 0:0 --entrypoint sh app \
+            -ec 'for path in var storage public/build; do
+                if [ -d "$path" ]; then chown -R "$1" "$path"; fi
+            done' sh "$(id -u):$(id -g)" || cleanup_status=$?
+    fi
+    "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || cleanup_status=$?
+    rm -rf "$work" || cleanup_status=$?
+    if ((status == 0)); then status=$cleanup_status; fi
+    exit "$status"
 }
 trap cleanup EXIT
 "${compose[@]}" up -d --build "$frontend"
