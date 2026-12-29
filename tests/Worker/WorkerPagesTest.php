@@ -8,15 +8,14 @@ use App\Service\SequentialWorker;
 use MonkeysLegion\Http\Message\ServerRequest;
 use MonkeysLegion\Http\Message\Stream;
 use MonkeysLegion\Http\Message\Uri;
-use MonkeysLegion\Testing\WorkerTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Server\RequestHandlerInterface;
 
 #[RunTestsInSeparateProcesses]
-final class WorkerPagesTest extends WorkerTestCase
+final class WorkerPagesTest extends TestCase
 {
     public static function pages(): iterable
     {
@@ -25,16 +24,21 @@ final class WorkerPagesTest extends WorkerTestCase
             '/about' => [200, 'About MonkeysLegion'],
             '/worker-fixture-missing' => [404, 'Not Found'],
         ];
-        foreach (array_keys($routes) as $warmup) {
+        foreach ($routes as $warmup => [$warmupStatus]) {
             foreach ($routes as $probe => [$status, $title]) {
-                yield "$probe after $warmup" => [$warmup, $probe, $status, $title];
+                yield "$probe after $warmup" => [$warmup, $warmupStatus, $probe, $status, $title];
             }
         }
     }
 
     #[DataProvider('pages')]
-    public function testPageMatchesColdBaseline(string $warmup, string $path, int $status, string $title): void
-    {
+    public function testPageMatchesColdBaseline(
+        string $warmup,
+        int $warmupStatus,
+        string $path,
+        int $status,
+        string $title,
+    ): void {
         $basePath = dirname(__DIR__, 2);
         define('ML_BASE_PATH', $basePath);
         // Keep Framework 2.3's legacy-config notices off PHPUnit's child-process stderr.
@@ -50,26 +54,41 @@ final class WorkerPagesTest extends WorkerTestCase
             putenv("{$key}={$value}");
             $_ENV[$key] = $value;
         }
-        $this->assertRequestIsolation(
-            static fn (): RequestHandlerInterface => SequentialWorker::create($basePath),
-            static fn (): ServerRequestInterface => self::request($warmup, 'fr', '192.0.2.1'),
-            static fn (): ServerRequestInterface => self::request($path, 'en', '192.0.2.2'),
-            static function (ResponseInterface $response) use ($title, $status): array {
-                $body = (string) $response->getBody();
-                self::assertSame($status, $response->getStatusCode());
-                self::assertStringContainsString($title, $body);
-                if ($status === 200) {
-                    self::assertStringContainsString('Documentation', $body);
-                }
-                self::assertStringStartsWith($status === 200 ? 'text/html' : 'text/plain', $response->getHeaderLine('Content-Type'));
-                return [
-                    'status' => $response->getStatusCode(),
-                    'contentType' => $response->getHeaderLine('Content-Type'),
-                    'cacheControl' => $response->getHeaderLine('Cache-Control'),
-                    'body' => $body,
-                ];
-            },
-        );
+        $worker = SequentialWorker::create($basePath);
+        $baselines = [];
+        $clients = ['192.0.2.1', '192.0.2.2'];
+        foreach ($clients as $client) {
+            // A separate cold handler for each client keeps the baseline genuinely cold.
+            $cold = SequentialWorker::create($basePath);
+            self::assertNotSame($cold, $worker);
+            $baselines[$client] = self::observe($cold->handle(self::request($path, 'en', $client)), $status, $title);
+        }
+
+        foreach ([$clients, array_reverse($clients)] as $pass => [$first, $second]) {
+            $warm = $worker->handle(self::request($warmup, 'fr', $first));
+            self::assertSame($warmupStatus, $warm->getStatusCode(), 'The warm-up request must dispatch successfully.');
+            $probe = $worker->handle(self::request($path, 'en', $second));
+            self::assertSame($baselines[$second], self::observe($probe, $status, $title), 'Pass ' . ($pass + 1));
+        }
+    }
+
+    /** @return array{status:int, contentType:string, cacheControl:string, body:string} */
+    private static function observe(ResponseInterface $response, int $status, string $title): array
+    {
+        $body = (string) $response->getBody();
+        self::assertSame($status, $response->getStatusCode());
+        self::assertStringContainsString($title, $body);
+        if ($status === 200) {
+            self::assertStringContainsString('Documentation', $body);
+        }
+        self::assertStringStartsWith($status === 200 ? 'text/html' : 'text/plain', $response->getHeaderLine('Content-Type'));
+
+        return [
+            'status' => $response->getStatusCode(),
+            'contentType' => $response->getHeaderLine('Content-Type'),
+            'cacheControl' => $response->getHeaderLine('Cache-Control'),
+            'body' => $body,
+        ];
     }
 
     private static function request(string $path, string $locale, string $client): ServerRequestInterface
