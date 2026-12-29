@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Service\SequentialWorker;
+use App\Service\WorkerSoakProbe;
 use MonkeysLegion\Runtime\RoadRunnerWorker;
 use MonkeysLegion\Runtime\WorkerLimits;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -23,7 +24,7 @@ if (!class_exists(RoadRunnerWorker::class) || !class_exists(PSR7Worker::class) |
 
 $factory = new Psr17Factory();
 (new RoadRunnerWorker(
-    handler: SequentialWorker::create($root),
+    handler: WorkerSoakProbe::wrap(SequentialWorker::create($root)),
     worker: new PSR7Worker(Worker::create(), $factory, $factory, $factory),
     responses: $factory,
     limits: new WorkerLimits(maxRequests: 250, maxMemoryBytes: 128 * 1024 * 1024),

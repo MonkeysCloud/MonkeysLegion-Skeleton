@@ -36,40 +36,21 @@ probe() {
         && tr -d '\r' < "$work/headers" | grep -Eiq "^X-ML-Worker-Soak: $marker$" \
         && grep -Fq "$2" "$work/body"
 }
-header() {
-    awk -v name="$1" 'tolower($1) == name { sub(/\r$/, "", $2); print $2 }' "$work/headers"
-}
-boot='' previous=0 replacements=0
-check_worker() {
-    local current sequence
-    current=$(header x-ml-worker-boot:)
-    sequence=$(header x-ml-worker-request:)
-    [[ $current =~ ^[0-9a-f]{32}$ && $sequence =~ ^[1-9][0-9]{0,2}$ ]] || return 1
-    (( sequence <= 250 )) || return 1
-    if [[ -n $boot ]]; then
-        if (( previous == 250 )); then
-            [[ $current != "$boot" && $sequence == 1 ]] || return 1
-            replacements=$((replacements + 1))
-        else
-            [[ $current == "$boot" && $sequence == "$((previous + 1))" ]] || return 1
-        fi
-    fi
-    boot=$current previous=$sequence
-}
+source "$(dirname "$0")/worker-smoke-assertions.sh"
 ready=false
 for ((i=0; i<30; i++)); do
     if probe / '<title>Welcome'; then ready=true; break; fi
     sleep 1
 done
 [[ $ready == true ]]
-check_worker
+check_worker "$work/headers" 250
 for ((i=0; i<255; i++)); do
     if ((i % 2 == 0)); then
         probe / '<title>Welcome'
     else
         probe /about '<title>About MonkeysLegion'
     fi
-    check_worker
+    check_worker "$work/headers" 250
 done
 (( replacements >= 1 && previous >= 2 ))
 curl -fsS --max-time 5 -D "$work/headers" -o "$work/body" "$endpoint/assets/css/app.css"
