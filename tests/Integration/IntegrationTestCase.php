@@ -1,20 +1,17 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Integration;
 
 use MonkeysLegion\DI\Container;
-use MonkeysLegion\Framework\Application;
-use MonkeysLegion\Config\Providers\MiddlewareProvider;
-use MonkeysLegion\Config\Providers\RoutingProvider;
-use MonkeysLegion\Config\Providers\SessionProvider;
-use MonkeysLegion\Config\Providers\TemplateProvider;
-use MonkeysLegion\Http\Message\Response;
 use MonkeysLegion\Http\Message\Stream;
-use MonkeysLegion\Http\MiddlewareDispatcher;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Tests\Support\HttpTestApplication;
 use Laminas\Diactoros\ServerRequestFactory;
 use Laminas\Diactoros\UriFactory;
 
@@ -23,33 +20,17 @@ use Laminas\Diactoros\UriFactory;
  *
  * Boots the v2 Application container and provides HTTP request helpers.
  */
+#[RunTestsInSeparateProcesses]
 abstract class IntegrationTestCase extends TestCase
 {
     protected Container $container;
-    protected ?MiddlewareDispatcher $dispatcher = null;
+    private RequestHandlerInterface $handler;
 
     protected function setUp(): void
     {
-        if (!defined('ML_BASE_PATH')) {
-            define('ML_BASE_PATH', realpath(__DIR__ . '/../../'));
-        }
-
-        $this->container = Application::create(basePath: ML_BASE_PATH)
-            ->withProviders([
-                RoutingProvider::class,
-                SessionProvider::class,
-                TemplateProvider::class,
-                MiddlewareProvider::class,
-            ])
-            ->boot();
-
-        try {
-            if ($this->container->has(MiddlewareDispatcher::class)) {
-                $this->dispatcher = $this->container->get(MiddlewareDispatcher::class);
-            }
-        } catch (\Throwable) {
-            // MiddlewareDispatcher not resolvable — dispatch() will skip tests
-        }
+        $app = HttpTestApplication::create();
+        $this->container = $app->boot();
+        $this->handler = $app->workerHandler();
     }
 
     // ── Dispatch ───────────────────────────────────────────────
@@ -59,11 +40,7 @@ abstract class IntegrationTestCase extends TestCase
      */
     protected function dispatch(ServerRequestInterface $request): ResponseInterface
     {
-        if ($this->dispatcher === null) {
-            $this->markTestSkipped('MiddlewareDispatcher not available in the container.');
-        }
-
-        return $this->dispatcher->handle($request);
+        return $this->handler->handle($request);
     }
 
     // ── Request Factories ──────────────────────────────────────

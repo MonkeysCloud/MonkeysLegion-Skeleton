@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use MonkeysLegion\Contracts\AbstractServiceProvider;
-use MonkeysLegion\Framework\Attributes\Provider;
+use MonkeysLegion\Core\Attribute\Provider;
 
 /**
  * Application-level service provider.

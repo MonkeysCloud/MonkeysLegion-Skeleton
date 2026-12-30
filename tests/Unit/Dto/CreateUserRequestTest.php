@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Dto;
@@ -46,7 +47,7 @@ final class CreateUserRequestTest extends TestCase
 
         $emailProp = $ref->getProperty('email');
         $emailAttrs = $emailProp->getAttributes();
-        $attrNames = array_map(fn(\ReflectionAttribute $a) => $a->getName(), $emailAttrs);
+        $attrNames = array_map(fn (\ReflectionAttribute $a) => $a->getName(), $emailAttrs);
 
         $this->assertContains('MonkeysLegion\Validation\Attributes\NotBlank', $attrNames);
         $this->assertContains('MonkeysLegion\Validation\Attributes\Email', $attrNames);
@@ -58,7 +59,7 @@ final class CreateUserRequestTest extends TestCase
         $ref = new \ReflectionClass(CreateUserRequest::class);
         $passwordProp = $ref->getProperty('password');
         $attrs = $passwordProp->getAttributes();
-        $attrNames = array_map(fn(\ReflectionAttribute $a) => $a->getName(), $attrs);
+        $attrNames = array_map(fn (\ReflectionAttribute $a) => $a->getName(), $attrs);
 
         $this->assertContains('MonkeysLegion\Validation\Attributes\Length', $attrNames);
     }

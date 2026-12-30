@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Listener;
@@ -35,7 +36,7 @@ final class ListenerTest extends TestCase
         $logger->expects($this->once())
             ->method('info')
             ->with('Queuing welcome email', $this->callback(
-                fn(array $ctx) => $ctx['user_id'] === 42 && $ctx['email'] === 'test@test.com'
+                fn (array $ctx) => $ctx['user_id'] === 42 && $ctx['email'] === 'test@test.com'
             ));
 
         $listener = new SendWelcomeEmail($logger);
@@ -59,7 +60,7 @@ final class ListenerTest extends TestCase
         $logger->expects($this->once())
             ->method('info')
             ->with('Post published — notifying admin', $this->callback(
-                fn(array $ctx) => $ctx['post_id'] === 7 && $ctx['title'] === 'New Article'
+                fn (array $ctx) => $ctx['post_id'] === 7 && $ctx['title'] === 'New Article'
             ));
 
         $listener = new NotifyAdminOnPost($logger);
@@ -71,7 +72,7 @@ final class ListenerTest extends TestCase
     {
         $ref = new \ReflectionClass(SendWelcomeEmail::class);
         $attrs = $ref->getAttributes();
-        $names = array_map(fn(\ReflectionAttribute $a) => $a->getName(), $attrs);
+        $names = array_map(fn (\ReflectionAttribute $a) => $a->getName(), $attrs);
 
         $this->assertContains('MonkeysLegion\Events\Attribute\Listener', $names);
     }
@@ -81,7 +82,7 @@ final class ListenerTest extends TestCase
     {
         $ref = new \ReflectionClass(NotifyAdminOnPost::class);
         $attrs = $ref->getAttributes();
-        $names = array_map(fn(\ReflectionAttribute $a) => $a->getName(), $attrs);
+        $names = array_map(fn (\ReflectionAttribute $a) => $a->getName(), $attrs);
 
         $this->assertContains('MonkeysLegion\Events\Attribute\Listener', $names);
     }

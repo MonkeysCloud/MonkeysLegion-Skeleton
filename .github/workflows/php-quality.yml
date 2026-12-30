@@ -1,0 +1,137 @@
+name: PHP quality
+
+on:
+  workflow_call:
+    inputs:
+      php-versions:
+        description: JSON array of PHP versions to test
+        type: string
+        default: '["8.4", "8.5"]'
+      extensions:
+        description: Additional PHP extensions for setup-php
+        type: string
+        default: 'pdo_sqlite'
+      static-analysis-required:
+        description: Fail the job when coding standards or static analysis fail
+        type: boolean
+        default: true
+      psalm-taint:
+        description: Run the repository's composer taint script (requires Psalm and configuration)
+        type: boolean
+        default: false
+      semgrep:
+        description: Scan tracked source using the repository's .semgrep/php.yml configuration
+        type: boolean
+        default: false
+      mutation-tests:
+        description: Run the repository's composer mutation script (requires Infection and configuration)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }} / ${{ matrix.dependencies }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ${{ fromJSON(inputs.php-versions) }}
+        dependencies: [lowest, highest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ${{ inputs.extensions }}
+          coverage: none
+      - run: composer validate --strict --no-check-lock
+      - name: Resolve dependency bounds
+        shell: bash
+        env:
+          DEPENDENCY_SET: ${{ matrix.dependencies }}
+        run: |
+          if [[ "$DEPENDENCY_SET" == lowest ]]; then
+            set -- --prefer-lowest --prefer-stable
+          else
+            set --
+          fi
+          composer update --no-interaction --prefer-dist --no-scripts --no-audit "$@"
+      - name: PHP syntax
+        run: git ls-files -z -- '*.php' | xargs -0 -r -n 1 php -l
+      - run: composer test
+      - name: Audit resolved dependencies
+        if: ${{ !cancelled() && hashFiles('composer.lock') != '' }}
+        run: composer audit --locked
+
+  analysis:
+    name: Coding standards and static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: ${{ inputs.extensions }}
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-scripts
+      - name: Coding standards
+        continue-on-error: ${{ !inputs.static-analysis-required }}
+        run: composer cs
+      - name: PHPStan
+        if: ${{ !cancelled() }}
+        continue-on-error: ${{ !inputs.static-analysis-required }}
+        run: composer phpstan
+      - name: Psalm taint analysis
+        if: ${{ !cancelled() && inputs.psalm-taint }}
+        run: composer taint
+
+  mutation:
+    if: ${{ inputs.mutation-tests }}
+    name: Infection mutation testing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: ${{ inputs.extensions }}
+          coverage: xdebug
+      - run: composer install --no-interaction --prefer-dist --no-scripts
+      - run: composer mutation
+        env:
+          XDEBUG_MODE: coverage
+
+  semgrep:
+    if: ${{ inputs.semgrep }}
+    name: Semgrep policy rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Scan tracked source
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep"
+          "$RUNNER_TEMP/semgrep/bin/pip" install 'semgrep==1.189.0'
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan --metrics=off --error --config .semgrep/php.yml --include='*.php' .
+
+  quality-gate:
+    name: PHP quality gate
+    if: ${{ always() }}
+    needs: [test, analysis, mutation, semgrep]
+    runs-on: ubuntu-latest
+    env:
+      TEST_RESULT: ${{ needs.test.result }}
+      ANALYSIS_RESULT: ${{ needs.analysis.result }}
+      MUTATION_RESULT: ${{ needs.mutation.result }}
+      MUTATION_REQUIRED: ${{ inputs.mutation-tests }}
+      SEMGREP_RESULT: ${{ needs.semgrep.result }}
+      SEMGREP_REQUIRED: ${{ inputs.semgrep }}
+    steps:
+      - name: Require all configured jobs to pass
+        shell: bash
+        run: |
+          [[ "$TEST_RESULT" == success && "$ANALYSIS_RESULT" == success ]] || exit 1
+          if [[ "$MUTATION_REQUIRED" == true && "$MUTATION_RESULT" != success ]]; then exit 1; fi
+          if [[ "$SEMGREP_REQUIRED" == true && "$SEMGREP_RESULT" != success ]]; then exit 1; fi

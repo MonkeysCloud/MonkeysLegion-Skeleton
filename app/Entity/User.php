@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Entity;
@@ -12,7 +13,6 @@ use MonkeysLegion\Entity\Attributes\Index;
 use MonkeysLegion\Entity\Attributes\ManyToMany;
 use MonkeysLegion\Entity\Attributes\JoinTable;
 use MonkeysLegion\Entity\Attributes\Timestamps;
-
 use MonkeysLegion\Auth\Contract\AuthenticatableInterface;
 use MonkeysLegion\Auth\Contract\HasRolesInterface;
 use MonkeysLegion\Auth\Contract\HasPermissionsInterface;
@@ -71,6 +71,7 @@ class User implements
     #[Hidden]
     public ?string $two_factor_secret = null;
 
+    /** @var list<string>|null */
     #[Field(type: 'json', nullable: true)]
     #[Hidden]
     public ?array $two_factor_recovery_codes = null;

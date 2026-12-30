@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Entity;
@@ -14,6 +15,10 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(User::class)]
 final class UserRbacTest extends TestCase
 {
+    /**
+     * @param list<string> $roles
+     * @param list<string> $permissions
+     */
     private function makeUserWithRoles(array $roles, array $permissions = []): User
     {
         $user = new User();

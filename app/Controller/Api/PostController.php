@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Controller\Api;
@@ -8,10 +9,9 @@ use MonkeysLegion\Router\Attributes\RoutePrefix;
 use MonkeysLegion\Router\Attributes\Middleware;
 use MonkeysLegion\Auth\Attribute\Authenticated;
 use MonkeysLegion\Http\Message\Response;
-
 use Psr\Http\Message\ServerRequestInterface;
-
 use App\Dto\CreatePostRequest;
+use App\Entity\User;
 use App\Resource\PostResource;
 use App\Service\PostService;
 use App\Repository\PostRepository;
@@ -26,12 +26,17 @@ final class PostController
     public function __construct(
         private readonly PostService $service,
         private readonly PostRepository $posts,
-    ) {}
+    ) {
+    }
 
     #[Route('GET', '/', name: 'posts.index', summary: 'List published posts', tags: ['Posts'])]
     public function index(ServerRequestInterface $request): Response
     {
         $search = $request->getQueryParams()['q'] ?? null;
+
+        if ($search !== null && !is_string($search)) {
+            return Response::json(['error' => 'The search query must be a string.'], 400);
+        }
 
         $posts = $search !== null
             ? $this->posts->search($search)
@@ -54,7 +59,11 @@ final class PostController
         CreatePostRequest $dto,
         ServerRequestInterface $request,
     ): Response {
-        $author = $request->getAttribute('user');
+        $author = $request->getAttribute('auth.user');
+        if (!$author instanceof User) {
+            return Response::json(['error' => 'Unauthorized'], 401);
+        }
+
         $post = $this->service->createPost($dto, $author);
 
         return PostResource::make($post, 201);

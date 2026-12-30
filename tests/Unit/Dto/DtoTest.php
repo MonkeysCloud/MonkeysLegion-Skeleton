@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Dto;
@@ -95,7 +96,7 @@ final class DtoTest extends TestCase
         $ref = new \ReflectionClass(CreatePostRequest::class);
         $titleProp = $ref->getProperty('title');
         $attrNames = array_map(
-            fn(\ReflectionAttribute $a) => $a->getName(),
+            fn (\ReflectionAttribute $a) => $a->getName(),
             $titleProp->getAttributes(),
         );
 
@@ -130,7 +131,7 @@ final class DtoTest extends TestCase
         $ref = new \ReflectionClass(LoginRequest::class);
         $emailProp = $ref->getProperty('email');
         $attrNames = array_map(
-            fn(\ReflectionAttribute $a) => $a->getName(),
+            fn (\ReflectionAttribute $a) => $a->getName(),
             $emailProp->getAttributes(),
         );
 

@@ -35,9 +35,20 @@ final class BootstrapEnvTest extends TestCase
             self::assertIsString($content);
             self::assertMatchesRegularExpression($expectedEnvPattern, $content);
             if ($existingEnv === null) {
-                self::assertSame(1, preg_match('/^APP_KEY=base64:(.+)$/m', $content, $appKey));
-                self::assertSame(1, preg_match('/^JWT_SECRET=(.+)$/m', $content, $jwtSecret));
-                self::assertNotSame(base64_decode($appKey[1], true), hex2bin($jwtSecret[1]));
+                if (preg_match('/^APP_KEY=base64:(.+)$/m', $content, $appKey) !== 1) {
+                    self::fail('The generated APP_KEY was not found.');
+                }
+                if (preg_match('/^JWT_SECRET=([a-f0-9]{64})$/m', $content, $jwtSecret) !== 1) {
+                    self::fail('The generated JWT_SECRET was not found.');
+                }
+
+                $appKeyBytes = base64_decode($appKey[1], true);
+                $jwtSecretBytes = hex2bin($jwtSecret[1]);
+                self::assertIsString($appKeyBytes);
+                self::assertIsString($jwtSecretBytes);
+                self::assertSame(32, strlen($appKeyBytes));
+                self::assertSame(32, strlen($jwtSecretBytes));
+                self::assertNotSame($appKeyBytes, $jwtSecretBytes);
             }
 
             $output = [];
@@ -70,8 +81,12 @@ final class BootstrapEnvTest extends TestCase
             self::assertTrue(copy(dirname(__DIR__, 2) . '/bin/bootstrap-env.php', $script));
             $template = "DB_HOST=127.0.0.1\nDB_PORT=3306\nSESSION_DRIVER=file\nJWT_SECRET=\n";
             self::assertNotFalse(file_put_contents($example, $template));
-            self::assertNotFalse(file_put_contents($docker, "DB_HOST=postgres\nDB_PORT=5432\nSESSION_DRIVER=redis\nREDIS_HOST=redis\nREDIS_PASSWORD=\nMEILI_MASTER_KEY=\n"));
-            self::assertNotFalse(file_put_contents($env, str_replace('3306', '5555', $template) . "APP_KEY=keep-me\nREDIS_PASSWORD= # generate\nMEILI_MASTER_KEY=keep-meili\n"));
+            $dockerTemplate = "DB_HOST=postgres\nDB_PORT=5432\nSESSION_DRIVER=redis\n"
+                . "REDIS_HOST=redis\nREDIS_PASSWORD=\nMEILI_MASTER_KEY=\n";
+            $existingEnv = str_replace('3306', '5555', $template)
+                . "APP_KEY=keep-me\nREDIS_PASSWORD= # generate\nMEILI_MASTER_KEY=keep-meili\n";
+            self::assertNotFalse(file_put_contents($docker, $dockerTemplate));
+            self::assertNotFalse(file_put_contents($env, $existingEnv));
 
             $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' --docker 2>&1';
             exec($command, $output, $code);

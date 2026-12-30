@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Dto;
@@ -15,10 +16,9 @@ final readonly class CreatePostRequest
         #[NotBlank]
         #[Length(min: 3, max: 255)]
         public string $title,
-
         #[NotBlank]
         public string $body,
-
         public string $status = 'draft',
-    ) {}
+    ) {
+    }
 }

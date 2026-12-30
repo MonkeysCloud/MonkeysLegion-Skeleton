@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use Closure;
+use LogicException;
 use MonkeysLegion\Contracts\ResetInterface;
 use MonkeysLegion\Database\Connection\ConnectionManager;
 use MonkeysLegion\Database\Contracts\ConnectionManagerInterface;
@@ -27,6 +28,15 @@ final class SequentialWorker
         $locales = $container->get(LocaleManager::class);
         $translator = $container->get(Translator::class);
         $tracer = $container->get(TracerInterface::class);
+        $transactions = $container->get(TransactionGuard::class);
+        if (
+            !$locales instanceof LocaleManager
+            || !$translator instanceof Translator
+            || !$tracer instanceof TracerInterface
+            || !$transactions instanceof TransactionGuard
+        ) {
+            throw new LogicException('The worker container must provide the expected cleanup services.');
+        }
         $defaultTranslationLocale = $translator->getLocale();
 
         $cleanup = [
@@ -52,7 +62,6 @@ final class SequentialWorker
         if (class_exists(TenantContext::class)) {
             $cleanup[] = TenantContext::reset(...);
         }
-        $transactions = $container->get(TransactionGuard::class);
         $connections = $container->get(ConnectionManagerInterface::class);
         if ($connections instanceof ConnectionManager) {
             $defaultConnection = $connections->getDefaultConnectionName();
@@ -68,14 +77,21 @@ final class SequentialWorker
             // Custom managers and unmanaged connections still support explicit enlistment.
             $cleanup[] = $transactions->reset(...);
         }
-        $resetters = array_map(static fn (Closure $reset): ResetInterface => new readonly class ($reset) implements ResetInterface {
-            public function __construct(private Closure $callback) {}
+        $resetters = array_map(
+            static function (Closure $reset): ResetInterface {
+                return new readonly class ($reset) implements ResetInterface {
+                    public function __construct(private Closure $callback)
+                    {
+                    }
 
-            public function reset(): void
-            {
-                ($this->callback)();
-            }
-        }, $cleanup);
+                    public function reset(): void
+                    {
+                        ($this->callback)();
+                    }
+                };
+            },
+            $cleanup,
+        );
 
         return (new Kernel($container, $app))->sequentialHandler($resetters);
     }

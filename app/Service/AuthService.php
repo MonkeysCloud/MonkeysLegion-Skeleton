@@ -1,12 +1,11 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Service;
 
 use MonkeysLegion\DI\Attributes\Singleton;
-
 use Psr\Log\LoggerInterface;
-
 use App\Entity\User;
 use App\Repository\UserRepository;
 
@@ -19,7 +18,8 @@ final class AuthService
     public function __construct(
         private readonly UserRepository $users,
         private readonly LoggerInterface $logger,
-    ) {}
+    ) {
+    }
 
     /**
      * Attempt to authenticate a user by email/password.

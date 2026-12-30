@@ -32,8 +32,6 @@ jobs:
         env:
           DEPENDENCIES: ${{ matrix.dependencies }}
         run: |
-          composer require --dev --no-update --no-interaction \
-            'monkeyscloud/monkeyslegion-testing:^1.2' 'monkeyscloud/monkeyslegion-tenancy:1.1.1'
           flags=()
           if [[ "$DEPENDENCIES" == 'lowest' ]]; then
             flags+=(--prefer-lowest --prefer-stable)

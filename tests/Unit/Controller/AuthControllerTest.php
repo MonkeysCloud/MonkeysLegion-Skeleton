@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Controller;
@@ -21,18 +22,13 @@ final class AuthControllerTest extends TestCase
 {
     private function makeController(
         ?UserRepository $repo = null,
-        ?UserService $service = null,
     ): AuthController {
-        $repo = $repo ?? $this->createMock(UserRepository::class);
-
-        if ($service === null) {
-            // UserService is final — must construct a real instance
-            $service = new UserService(
-                $repo,
-                $this->createMock(EventDispatcherInterface::class),
-                $this->createMock(LoggerInterface::class),
-            );
-        }
+        $repo ??= $this->createStub(UserRepository::class);
+        $service = new UserService(
+            $repo,
+            $this->createStub(EventDispatcherInterface::class),
+            $this->createStub(LoggerInterface::class),
+        );
 
         return new AuthController($repo, $service);
     }
@@ -47,8 +43,8 @@ final class AuthControllerTest extends TestCase
         $response = $controller->login(new LoginRequest('bad@test.com', 'password1'));
 
         $this->assertSame(401, $response->getStatusCode());
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertSame('Invalid credentials', $body['error']);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['error' => 'Invalid credentials'], $body);
     }
 
     #[Test]
@@ -86,8 +82,8 @@ final class AuthControllerTest extends TestCase
         $response = $controller->login(new LoginRequest('test@test.com', 'correct1'));
 
         $this->assertSame(200, $response->getStatusCode());
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertSame(5, $body['data']['user_id']);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['data' => ['message' => 'Login successful', 'user_id' => 5]], $body);
     }
 
     #[Test]
@@ -102,44 +98,36 @@ final class AuthControllerTest extends TestCase
 
         $controller = $this->makeController(repo: $repo);
         $response = $controller->register(new CreateUserRequest(
-            'taken@test.com', 'Name', 'password1',
+            'taken@test.com',
+            'Name',
+            'password1',
         ));
 
         $this->assertSame(422, $response->getStatusCode());
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertSame('Email already registered', $body['details']['email']);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame([
+            'error' => 'Validation failed',
+            'details' => ['email' => 'Email already registered'],
+        ], $body);
     }
 
     #[Test]
     public function registerReturns201OnSuccess(): void
     {
-        $newUser = new User();
-        $newUser->email = 'new@test.com';
-        $newUser->name = 'New';
-        $newUser->password_hash = 'hash';
-
-        $ref = new \ReflectionProperty($newUser, 'id');
-        $ref->setValue($newUser, 99);
-
         $repo = $this->createMock(UserRepository::class);
-        $repo->method('findByEmail')->willReturn(null);
-        $repo->method('persist');
+        $repo->expects(self::once())->method('findByEmail')->with('new@test.com')->willReturn(null);
+        $repo->expects(self::once())->method('persist')->willReturnCallback(static function (User $user): void {
+            self::assertSame('new@test.com', $user->email);
+            self::assertSame('New', $user->name);
+            self::assertTrue(password_verify('password1', $user->password_hash));
+        });
 
-        $service = new UserService(
-            $repo,
-            $this->createMock(EventDispatcherInterface::class),
-            $this->createMock(LoggerInterface::class),
-        );
-
-        // Override createUser to return our prepared user
-        $controller = new AuthController($repo, $service);
-        $response = $controller->register(new CreateUserRequest(
-            'new@test.com', 'New', 'password1',
-        ));
+        $controller = $this->makeController(repo: $repo);
+        $response = $controller->register(new CreateUserRequest('new@test.com', 'New', 'password1'));
 
         $this->assertSame(201, $response->getStatusCode());
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertSame('new@test.com', $body['data']['email']);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['data' => ['message' => 'Registration successful', 'email' => 'new@test.com']], $body);
     }
 
     #[Test]
@@ -151,7 +139,7 @@ final class AuthControllerTest extends TestCase
         $response = $controller->logout($request);
 
         $this->assertSame(200, $response->getStatusCode());
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertSame('Logged out successfully', $body['data']['message']);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['data' => ['message' => 'Logged out successfully']], $body);
     }
 }

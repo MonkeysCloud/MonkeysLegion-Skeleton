@@ -1,0 +1,15 @@
+rules:
+  - id: php-explicit-deserialization-policy
+    languages: [php]
+    severity: ERROR
+    message: Pass an explicit deserialization policy; prefer allowed_classes=false for data-only records.
+    pattern-either:
+      - pattern: unserialize($DATA)
+      - pattern: \unserialize($DATA)
+  - id: php-use-cryptographic-identifiers
+    languages: [php]
+    severity: WARNING
+    message: Use random_bytes or an approved UUID implementation for identifiers.
+    pattern-either:
+      - pattern: uniqid(...)
+      - pattern: \uniqid(...)

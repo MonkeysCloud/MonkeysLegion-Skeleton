@@ -36,8 +36,10 @@ database {
         }
 
         sqlite {
-            driver   = "sqlite"
-            database = ${DB_DATABASE::memory:}
+            driver = "sqlite"
+            dsn {
+                file = ${DB_SQLITE_FILE:storage/app.db}
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Enum;
@@ -15,7 +16,7 @@ final class OrderStatusTest extends TestCase
     #[Test]
     public function allCasesHaveUniqueValues(): void
     {
-        $values = array_map(fn(OrderStatus $s) => $s->value, OrderStatus::cases());
+        $values = array_map(fn (OrderStatus $s) => $s->value, OrderStatus::cases());
 
         $this->assertCount(6, $values);
         $this->assertCount(6, array_unique($values));
@@ -67,6 +68,11 @@ final class OrderStatusTest extends TestCase
             $this->assertFalse($status->isFinal());
         }
 
-        $this->assertCount(4, $active);
+        $this->assertSame([
+            OrderStatus::Pending,
+            OrderStatus::Confirmed,
+            OrderStatus::Processing,
+            OrderStatus::Shipped,
+        ], $active);
     }
 }

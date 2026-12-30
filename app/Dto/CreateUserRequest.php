@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Dto;
@@ -16,13 +17,12 @@ final readonly class CreateUserRequest
         #[NotBlank]
         #[Email]
         public string $email,
-
         #[NotBlank]
         #[Length(min: 2, max: 100)]
         public string $name,
-
         #[NotBlank]
         #[Length(min: 8, max: 64)]
         public string $password,
-    ) {}
+    ) {
+    }
 }

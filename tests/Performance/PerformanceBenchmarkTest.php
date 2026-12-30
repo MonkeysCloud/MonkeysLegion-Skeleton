@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Performance;
@@ -8,7 +9,6 @@ use App\Entity\Comment;
 use App\Entity\Post;
 use App\Entity\User;
 use App\Enum\OrderStatus;
-use App\Resource\PostResource;
 use App\Resource\UserResource;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -25,12 +25,14 @@ final class PerformanceBenchmarkTest extends TestCase
 {
     protected function setUp(): void
     {
-        if (getenv('CI') !== false) {
+        $ci = getenv('CI');
+        if ($ci !== false && $ci !== 'false' && $ci !== '0' && $ci !== '') {
             $this->markTestSkipped(
                 'Performance benchmarks are skipped in CI (set CI=false to run locally).',
             );
         }
     }
+
     // ── Entity Creation ────────────────────────────────────────
 
     #[Test]
@@ -223,7 +225,7 @@ final class PerformanceBenchmarkTest extends TestCase
         $start = hrtime(true);
 
         for ($i = 0; $i < 50_000; $i++) {
-            new CreateUserRequest(
+            $dto = new CreateUserRequest(
                 email: "user{$i}@test.com",
                 name: "User {$i}",
                 password: 'password123',
@@ -232,6 +234,7 @@ final class PerformanceBenchmarkTest extends TestCase
 
         $durationMs = (hrtime(true) - $start) / 1e6;
 
+        $this->assertSame('user49999@test.com', $dto->email);
         $this->assertLessThan(
             400,
             $durationMs,
@@ -284,12 +287,14 @@ final class PerformanceBenchmarkTest extends TestCase
     {
         $start = hrtime(true);
 
+        $verified = 0;
         for ($i = 0; $i < 5; $i++) {
             $hash = password_hash("password{$i}", PASSWORD_DEFAULT);
-            password_verify("password{$i}", $hash);
+            $verified += (int) password_verify("password{$i}", $hash);
         }
 
         $durationMs = (hrtime(true) - $start) / 1e6;
+        self::assertSame(5, $verified);
 
         // 5 hash+verify cycles should complete under 4 seconds
         $this->assertLessThan(

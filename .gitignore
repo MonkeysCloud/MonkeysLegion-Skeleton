@@ -1,6 +1,8 @@
 # Composer dependencies
 /vendor/
 /composer.lock
+/composer.local.json
+/composer.local.lock
 
 # Node / frontend dependencies
 /node_modules/
@@ -23,6 +25,8 @@
 !/var/cache/.gitkeep
 /var/log/*
 !/var/log/.gitkeep
+/var/logs/*
+!/var/logs/.gitkeep
 /var/sessions/*
 !/var/sessions/.gitkeep
 /var/migrations/*
@@ -57,12 +61,14 @@
 # PHPStan cache
 /var/cache/phpstan/
 
-# Local package development repos (published on Packagist)
+# Local package checkouts (published from their own repositories)
+/local-packages/
 /packages/
 
 # AI assistant workspace
-/.monkeyscode/
+/.aotus/
 /PLAN.md
+/planning/
 
 # OS-specific files
 .DS_Store

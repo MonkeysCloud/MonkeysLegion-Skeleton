@@ -1,11 +1,16 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Performance\Benchmarks;
 
 use MonkeysLegion\DI\Container;
 use MonkeysLegion\DI\ContainerBuilder;
-use MonkeysLegion\DI\ContainerDumper;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use Tests\Performance\Benchmarks\Fixtures\ComplexService;
+use Tests\Performance\Benchmarks\Fixtures\DependentService;
+use Tests\Performance\Benchmarks\Fixtures\SimpleService;
 
 /**
  * Benchmark DI container service resolution.
@@ -17,14 +22,12 @@ final class ContainerBench
     public function __construct()
     {
         $builder = new ContainerBuilder();
-        $builder->set(SimpleService::class, fn() => new SimpleService());
-        $builder->set(DependentService::class, fn($c) => new DependentService($c->get(SimpleService::class)));
-        $builder->set(Logger::class, fn() => new EchoLogger(), );
-        $builder->set(ComplexService::class, fn($c) => new ComplexService(
-            $c->get(SimpleService::class),
-            $c->get(DependentService::class),
-            $c->get(Logger::class),
-        ));
+        $builder->bind(LoggerInterface::class, NullLogger::class);
+
+        // Resolve the full service graph on each call, not just the cached instance.
+        $builder->transient(SimpleService::class);
+        $builder->transient(DependentService::class);
+        $builder->transient(ComplexService::class);
 
         $this->container = $builder->build();
     }
@@ -68,30 +71,4 @@ final class ContainerBench
     {
         $this->container->has(ComplexService::class);
     }
-}
-
-// ── Fixtures ──────────────────────────────────────────────────
-
-final class SimpleService
-{
-    public function __construct() {}
-}
-
-final class DependentService
-{
-    public function __construct(private SimpleService $dep) {}
-}
-
-final class EchoLogger
-{
-    public function log(string $msg): void {}
-}
-
-final class ComplexService
-{
-    public function __construct(
-        private SimpleService $a,
-        private DependentService $b,
-        private EchoLogger $c,
-    ) {}
 }

@@ -18,7 +18,8 @@ final class WorkerSoakProbe implements RequestHandlerInterface
         private readonly RequestHandlerInterface $inner,
         private readonly string $marker,
         private readonly string $boot,
-    ) {}
+    ) {
+    }
 
     public static function wrap(RequestHandlerInterface $handler): RequestHandlerInterface
     {

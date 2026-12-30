@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Controller;
@@ -8,11 +9,11 @@ use App\Entity\User;
 use App\Dto\CreateUserRequest;
 use App\Repository\UserRepository;
 use App\Service\UserService;
+use Laminas\Diactoros\ServerRequest;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 
 #[CoversClass(UserController::class)]
@@ -49,13 +50,6 @@ final class UserControllerTest extends TestCase
         return new UserController($service, $repo);
     }
 
-    private function mockRequest(array $queryParams = []): ServerRequestInterface
-    {
-        $request = $this->createMock(ServerRequestInterface::class);
-        $request->method('getQueryParams')->willReturn($queryParams);
-        return $request;
-    }
-
     #[Test]
     public function indexReturnsJsonCollection(): void
     {
@@ -65,11 +59,18 @@ final class UserControllerTest extends TestCase
         $repo->method('findActiveUsers')->willReturn($users);
 
         $controller = $this->makeController(repo: $repo);
-        $response = $controller->index($this->mockRequest());
+        $response = $controller->index(new ServerRequest());
 
         $this->assertSame(200, $response->getStatusCode());
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertCount(2, $body['data']);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($body);
+        $data = $body['data'] ?? null;
+        self::assertIsList($data);
+        self::assertCount(2, $data);
+        foreach ($data as $index => $user) {
+            self::assertIsArray($user);
+            self::assertSame($index + 1, $user['id'] ?? null);
+        }
     }
 
     #[Test]
@@ -81,18 +82,21 @@ final class UserControllerTest extends TestCase
         $repo->method('findOrFail')->with(42)->willReturn($user);
 
         $controller = $this->makeController(repo: $repo);
-        $response = $controller->show($this->mockRequest(), '42');
+        $response = $controller->show(new ServerRequest(), '42');
 
         $this->assertSame(200, $response->getStatusCode());
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertSame(42, $body['data']['id']);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($body);
+        $data = $body['data'] ?? null;
+        self::assertIsArray($data);
+        self::assertSame(42, $data['id'] ?? null);
     }
 
     #[Test]
     public function createCallsServiceAndReturns201(): void
     {
         $repo = $this->createMock(UserRepository::class);
-        $repo->method('persist')->willReturnCallback(function (User $user): void {
+        $repo->expects(self::once())->method('persist')->willReturnCallback(static function (User $user): void {
             // Simulate DB persist: set ID and timestamps via reflection
             $ref = new \ReflectionProperty($user, 'id');
             $ref->setValue($user, 99);
@@ -113,8 +117,11 @@ final class UserControllerTest extends TestCase
         $response = $controller->create($dto);
 
         $this->assertSame(201, $response->getStatusCode());
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertSame(99, $body['data']['id']);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($body);
+        $data = $body['data'] ?? null;
+        self::assertIsArray($data);
+        self::assertSame(99, $data['id'] ?? null);
     }
 
     #[Test]

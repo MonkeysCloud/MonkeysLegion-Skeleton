@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Controller\Api;
@@ -9,9 +10,7 @@ use MonkeysLegion\Router\Attributes\Middleware;
 use MonkeysLegion\Router\Attributes\Throttle;
 use MonkeysLegion\Auth\Attribute\Authenticated;
 use MonkeysLegion\Http\Message\Response;
-
 use Psr\Http\Message\ServerRequestInterface;
-
 use App\Dto\LoginRequest;
 use App\Dto\CreateUserRequest;
 use App\Repository\UserRepository;
@@ -27,7 +26,8 @@ final class AuthController
     public function __construct(
         private readonly UserRepository $users,
         private readonly UserService $userService,
-    ) {}
+    ) {
+    }
 
     #[Route('POST', '/login', name: 'auth.login', summary: 'Authenticate user', tags: ['Auth'])]
     #[Throttle(max: 5, per: 60)]

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Resource;
@@ -23,9 +24,9 @@ final class UserResourceTest extends TestCase
         $ref = new \ReflectionProperty($user, 'id');
         $ref->setValue($user, 1);
         $ref = new \ReflectionProperty($user, 'created_at');
-        $ref->setValue($user, new \DateTimeImmutable('2026-01-01'));
+        $ref->setValue($user, new \DateTimeImmutable('2026-01-01T00:00:00+00:00'));
         $ref = new \ReflectionProperty($user, 'updated_at');
-        $ref->setValue($user, new \DateTimeImmutable('2026-01-02'));
+        $ref->setValue($user, new \DateTimeImmutable('2026-01-02T00:00:00+00:00'));
 
         return $user;
     }
@@ -36,13 +37,17 @@ final class UserResourceTest extends TestCase
         $user = $this->makeUser();
         $data = UserResource::toArray($user);
 
-        $this->assertSame(1, $data['id']);
-        $this->assertSame('users', $data['type']);
-        $this->assertSame('test@example.com', $data['attributes']['email']);
-        $this->assertSame('Jorge', $data['attributes']['name']);
-        $this->assertTrue($data['attributes']['is_verified']);
-        $this->assertArrayHasKey('created_at', $data['attributes']);
-        $this->assertArrayHasKey('updated_at', $data['attributes']);
+        self::assertSame([
+            'id' => 1,
+            'type' => 'users',
+            'attributes' => [
+                'email' => 'test@example.com',
+                'name' => 'Jorge',
+                'is_verified' => true,
+                'created_at' => '2026-01-01T00:00:00+00:00',
+                'updated_at' => '2026-01-02T00:00:00+00:00',
+            ],
+        ], $data);
     }
 
     #[Test]
@@ -54,9 +59,8 @@ final class UserResourceTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('application/json', $response->getHeaderLine('Content-Type'));
 
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertArrayHasKey('data', $body);
-        $this->assertSame(1, $body['data']['id']);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['data' => UserResource::toArray($user)], $body);
     }
 
     #[Test]
@@ -71,14 +75,17 @@ final class UserResourceTest extends TestCase
     #[Test]
     public function collectionReturnsArrayWithMeta(): void
     {
-        $users = [$this->makeUser(), $this->makeUser()];
-        $response = UserResource::collection($users);
+        $first = $this->makeUser();
+        $second = $this->makeUser();
+        $second->email = 'other@example.com';
+        $response = UserResource::collection([$first, $second]);
 
-        $this->assertSame(200, $response->getStatusCode());
-
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertCount(2, $body['data']);
-        $this->assertSame(2, $body['meta']['total']);
+        self::assertSame(200, $response->getStatusCode());
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame([
+            'data' => [UserResource::toArray($first), UserResource::toArray($second)],
+            'meta' => ['total' => 2],
+        ], $body);
     }
 
     #[Test]
@@ -86,8 +93,7 @@ final class UserResourceTest extends TestCase
     {
         $response = UserResource::collection([]);
 
-        $body = json_decode((string) $response->getBody(), true);
-        $this->assertSame([], $body['data']);
-        $this->assertSame(0, $body['meta']['total']);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['data' => [], 'meta' => ['total' => 0]], $body);
     }
 }

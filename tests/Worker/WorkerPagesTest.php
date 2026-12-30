@@ -17,6 +17,7 @@ use Psr\Http\Message\ServerRequestInterface;
 #[RunTestsInSeparateProcesses]
 final class WorkerPagesTest extends TestCase
 {
+    /** @return iterable<string, array{string, int, string, int, string}> */
     public static function pages(): iterable
     {
         $routes = [
@@ -43,50 +44,70 @@ final class WorkerPagesTest extends TestCase
         define('ML_BASE_PATH', $basePath);
         // Keep Framework 2.3's legacy-config notices off PHPUnit's child-process stderr.
         ini_set('error_log', $basePath . '/var/log/worker-test.log');
-        foreach ([
+        $environment = [
             'APP_ENV' => 'testing',
             'APP_DEBUG' => 'false',
             'APP_KEY' => bin2hex(random_bytes(32)),
             'JWT_SECRET' => bin2hex(random_bytes(32)),
             'SESSION_DRIVER' => 'file',
             'QUEUE_DEFAULT' => 'null',
-        ] as $key => $value) {
+        ];
+        foreach ($environment as $key => $value) {
             putenv("{$key}={$value}");
             $_ENV[$key] = $value;
         }
         $worker = SequentialWorker::create($basePath);
         $baselines = [];
+        $nonces = [];
         $clients = ['192.0.2.1', '192.0.2.2'];
         foreach ($clients as $client) {
             // A separate cold handler for each client keeps the baseline genuinely cold.
             $cold = SequentialWorker::create($basePath);
             self::assertNotSame($cold, $worker);
-            $baselines[$client] = self::observe($cold->handle(self::request($path, 'en', $client)), $status, $title);
+            $baselines[$client] = self::observe($cold->handle(self::request($path, 'en', $client)), $status, $title, $nonces);
         }
 
         foreach ([$clients, array_reverse($clients)] as $pass => [$first, $second]) {
             $warm = $worker->handle(self::request($warmup, 'fr', $first));
             self::assertSame($warmupStatus, $warm->getStatusCode(), 'The warm-up request must dispatch successfully.');
             $probe = $worker->handle(self::request($path, 'en', $second));
-            self::assertSame($baselines[$second], self::observe($probe, $status, $title), 'Pass ' . ($pass + 1));
+            self::assertSame($baselines[$second], self::observe($probe, $status, $title, $nonces), 'Pass ' . ($pass + 1));
         }
     }
 
-    /** @return array{status:int, contentType:string, cacheControl:string, body:string} */
-    private static function observe(ResponseInterface $response, int $status, string $title): array
-    {
+    /**
+     * @param array<string, true> $nonces
+     * @return array{status:int, contentType:string, cacheControl:string, policy:string, body:string}
+     */
+    private static function observe(
+        ResponseInterface $response,
+        int $status,
+        string $title,
+        array &$nonces,
+    ): array {
+        $policy = $response->getHeaderLine('Content-Security-Policy-Report-Only');
         $body = (string) $response->getBody();
         self::assertSame($status, $response->getStatusCode());
         self::assertStringContainsString($title, $body);
+        if (preg_match("/'nonce-([a-f0-9]{64})'/", $policy, $match) !== 1) {
+            self::fail('Expected a fresh CSP nonce in the response policy.');
+        }
+        $nonce = $match[1];
+        self::assertArrayNotHasKey($nonce, $nonces);
+        $nonces[$nonce] = true;
         if ($status === 200) {
             self::assertStringContainsString('Documentation', $body);
+            self::assertStringContainsString('<style nonce="' . $nonce . '">', $body);
+            $body = str_replace('nonce="' . $nonce . '"', 'nonce="{nonce}"', $body);
         }
+        $policy = str_replace("'nonce-$nonce'", "'nonce-{nonce}'", $policy);
         self::assertStringStartsWith($status === 200 ? 'text/html' : 'text/plain', $response->getHeaderLine('Content-Type'));
 
         return [
             'status' => $response->getStatusCode(),
             'contentType' => $response->getHeaderLine('Content-Type'),
             'cacheControl' => $response->getHeaderLine('Cache-Control'),
+            'policy' => $policy,
             'body' => $body,
         ];
     }
