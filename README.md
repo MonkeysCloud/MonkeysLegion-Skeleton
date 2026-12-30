@@ -65,6 +65,8 @@ For optional source rewrites, install [MonkeysLegion Rector 1.x](https://packagi
 
 ## 🚀 Quick Start
 
+### Install locally with PHP and Composer
+
 Requires PHP 8.4+ and Composer 2.
 
 ```bash
@@ -79,9 +81,19 @@ Composer creates `.env` from `.env.example` if needed and generates separate ran
 
 For deployed environments, manage both secrets separately in your deployment configuration. Never commit `.env`. Review the public routes in `config/auth.mlc` before deploying.
 
-### Docker runtime
+### Run with Docker Compose
 
-[Docker Compose](docker/README.md) defaults to FrankenPHP for sequential HTTP workloads. PHP-FPM is available as a fallback, and [RoadRunner](docker/roadrunner/README.md) is opt-in beta. The host `composer serve` workflow is unchanged.
+After `composer create-project` and `cd my-app` above, start Docker Desktop (or Docker Engine with Compose v2), then run:
+
+```sh
+php bin/bootstrap-env.php --docker && docker compose up -d --build
+```
+
+The bootstrap fills in missing secrets, preserves existing keys, and switches untouched host service defaults to Docker defaults. It is safe to rerun. Review customized database or cache settings in `.env` before starting the stack. Do not commit `.env`.
+
+Open [http://localhost:8000](http://localhost:8000). If the app is still starting, run `docker compose logs -f app`. Use `docker compose down` to stop the stack without deleting data. See the [Docker guide](docker/README.md) for the service URLs and troubleshooting.
+
+The default Compose runtime is FrankenPHP. PHP-FPM is available as a fallback, and [RoadRunner](docker/roadrunner/README.md) is opt-in beta.
 
 ### Frontend Setup (Inertia.js + Vite)
 

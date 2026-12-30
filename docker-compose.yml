@@ -90,7 +90,7 @@ services:
         container_name: ml-meilisearch
         restart: unless-stopped
         ports:
-            - "7700:7700"
+            - "127.0.0.1:7700:7700"
         environment:
             MEILI_NO_ANALYTICS: "true"
             MEILI_ENV: development
@@ -115,7 +115,7 @@ services:
         container_name: ml-node
         restart: unless-stopped
         ports:
-            - "5173:5173"
+            - "127.0.0.1:5173:5173"
         volumes:
             - .:/var/www/html
             # Anonymous volume: container-installed node_modules takes precedence
@@ -150,8 +150,8 @@ services:
         container_name: ml-mailpit
         restart: unless-stopped
         ports:
-            - "1025:1025"   # SMTP
-            - "8025:8025"   # Web UI
+            - "127.0.0.1:1025:1025"   # SMTP
+            - "127.0.0.1:8025:8025"   # Web UI
         environment:
             MP_SMTP_AUTH_ACCEPT_ANY: 1
             MP_SMTP_AUTH_ALLOW_INSECURE: 1
@@ -166,7 +166,7 @@ services:
         container_name: ml-adminer
         restart: unless-stopped
         ports:
-            - "8080:8080"
+            - "127.0.0.1:8080:8080"
         environment:
             ADMINER_DEFAULT_SERVER: postgres
         depends_on:

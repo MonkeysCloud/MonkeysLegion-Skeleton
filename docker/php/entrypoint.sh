@@ -35,23 +35,12 @@ chmod -R 775 \
 if [ ! -d "$WORKDIR/vendor" ] || [ ! -f "$WORKDIR/vendor/autoload.php" ]; then
     echo "📦 Installing Composer dependencies..."
     cd "$WORKDIR"
-composer install --no-interaction --prefer-dist --optimize-autoloader
+    composer install --no-interaction --prefer-dist --optimize-autoloader
 else
     echo "✅ Composer dependencies already present."
 fi
 
-# ── Generate APP_KEY if missing ───────────────────────────────────────────────
-if [ ! -f "$WORKDIR/.env" ]; then
-    echo "⚠️  No .env file found — copying from .env.example"
-    cp "$WORKDIR/.env.example" "$WORKDIR/.env"
-fi
-
-# Check if APP_KEY is set (not empty)
-APP_KEY=$(grep -E '^APP_KEY=' "$WORKDIR/.env" | cut -d'=' -f2- | tr -d '"' || true)
-if [ -z "$APP_KEY" ] || [ "$APP_KEY" = "" ]; then
-    echo "🔑 Generating APP_KEY..."
-    cd "$WORKDIR" && php bin/ml key:generate --force || true
-fi
+php "$WORKDIR/bin/bootstrap-env.php"
 
 echo "✅ Setup complete. Handing off to: $@"
 exec "$@"
