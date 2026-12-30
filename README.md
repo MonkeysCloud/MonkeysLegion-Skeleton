@@ -1,39 +1,34 @@
-# MonKeysLegion Skeleton v2.1
+# MonkeysLegion Skeleton
 
 [![PHP Version](https://img.shields.io/badge/php-8.4%2B-8892BF.svg)](https://php.net)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-139%20passed-brightgreen.svg)](#-testing)
 [![Packagist](https://img.shields.io/packagist/v/monkeyscloud/monkeyslegion-skeleton.svg)](https://packagist.org/packages/monkeyscloud/monkeyslegion-skeleton)
 
-**Production-ready PHP 8.4 skeleton for building web apps & APIs with the MonKeysLegion framework v2.1.**
+**A PHP 8.4+ application template for web apps and APIs, using MonkeysLegion Framework `^2.4`.**
 
-Built on attribute-first routing, property hooks, asymmetric visibility, and a zero-magic PSR-15 pipeline. Now with Inertia.js SSR, Vite asset pipeline, feature flags, webhooks, Markdown rendering, search indexing, and multi-channel notifications.
+The framework, skeleton, and starter kits follow the **2.x** release line; their version numbers are independent. See the [release policy](docs/guides/release-policy.md).
 
----
+## Choose a starting point
 
-## ✨ What's New in v2.1
+| Project | Use it for |
+| --- | --- |
+| **Skeleton** (this repository) | A general-purpose application with the full framework. |
+| [API Starter](https://github.com/MonkeysCloud/MonkeysLegion-Starter-Api) | JSON APIs with example resources and bearer-token authentication. |
+| [Live Starter](https://github.com/MonkeysCloud/MonkeysLegion-Starter-Live) | PHP-rendered account screens and an optional Live demo. |
+| [Inertia Starter](https://github.com/MonkeysCloud/MonkeysLegion-Starter-Inertia) | React and Vite with PHP routing and browser session authentication. |
+| [Slim profile](https://github.com/MonkeysCloud/MonkeysLegion/tree/2.4.1/profiles/slim) | An opt-in, copyable profile for new stateless HTTP services; not a drop-in replacement for the full framework. |
 
-| Feature | v2.0 | v2.1 |
-|---------|------|------|
-| **Inertia.js** | — | Full adapter with SSR support |
-| **Vite** | — | Asset pipeline with HMR + manifest |
-| **Feature Flags** | — | Memory/Database/Redis drivers |
-| **Webhooks** | — | Signing, delivery, retry, multi-driver |
-| **Markdown** | — | Pure PHP renderer with extensions |
-| **Search** | — | Null/Database/Meilisearch engines |
-| **Notifications** | Mail only | + Slack, Teams, Webhook channels |
-| **OAuth** | — | Google, GitHub, GitLab, Facebook, X, Microsoft |
-| **HTTP Middleware** | 6 | 12+ (CSP, Compression, Conditional, Correlation, Signed URLs, Deprecation) |
-| **Entity Casts** | — | JSON, Boolean, DateTime, Decimal, Enum, Array |
-| **Query Builder** | Basic | + `whereHas`, `whereDoesntHave`, `has`, `doesntHave`, `load()` |
-| **Database** | — | Model factories, nested transactions |
-| **Schedule** | Basic | + Health monitor (degraded/unhealthy detection) |
-| **Core** | — | GDPR module, health checks, OPcache preload |
-| **Telemetry** | Basic | + Prometheus exporter, OTLP/HTTP tracing |
-| **CLI** | 15 commands | 35+ commands, React/Vue presets, TypeScript generator |
-| **Validation** | 7 rules | + `#[NotPwned]` (HIBP API check) |
-| **Router** | — | + `#[ApiVersion]`, `#[Deprecated]` attributes |
-| **DevTools** | 4 panels | + Request, Routes, Session, Timeline panels |
+## Documentation
+
+[Versioned docs and `llms.txt`](https://monkeyscloud.github.io/MonkeysLegion-Skeleton/llms.txt) · [Security guide](docs/guides/security.md) · [For Laravel developers](docs/guides/from-laravel.md) · [For Symfony developers](docs/guides/from-symfony.md)
+
+## Upgrade an existing app
+
+Work on a branch, back up persistent data, and keep your app source and configuration. Do not install a new project over an existing app.
+
+With MonkeysLegion CLI 2.10 or newer, run `php vendor/bin/ml upgrade:check --json` for a read-only compatibility checklist. `php vendor/bin/ml about` shows the installed framework and an offline support baseline. See the [2.x upgrade guide](https://monkeyscloud.github.io/MonkeysLegion-Skeleton/2.5.4/guides/upgrading-2x.md) and [support windows](https://monkeyscloud.github.io/MonkeysLegion-Skeleton/2.5.4/guides/support-windows.md).
+
+For optional source rewrites, install [MonkeysLegion Rector 1.x](https://packagist.org/packages/monkeyscloud/monkeyslegion-rector) as a development dependency (`composer require --dev monkeyscloud/monkeyslegion-rector:^1.0`). Use the `rector.php` example in the [2.x set documentation](https://github.com/MonkeysCloud/MonkeysLegion-Rector/tree/1.0.0#try-the-local-candidate) for app-owned PHP, then run `vendor/bin/rector process --dry-run` and review the proposed changes. Run your application tests before deploying.
 
 ---
 
@@ -69,6 +64,8 @@ Built on attribute-first routing, property hooks, asymmetric visibility, and a z
 ---
 
 ## 🚀 Quick Start
+
+Requires PHP 8.4+ and Composer 2.
 
 ```bash
 composer create-project monkeyscloud/monkeyslegion-skeleton my-app
@@ -472,15 +469,17 @@ The only PHP config file is `config/app.php` — reserved exclusively for DI con
 
 ## 📦 Package Ecosystem
 
-The `monkeyscloud/monkeyslegion` meta-package (^2.1) requires all sub-packages transitively. You only need one dependency:
+The Skeleton requires the full `monkeyscloud/monkeyslegion` meta-package:
 
 ```json
 {
     "require": {
-        "monkeyscloud/monkeyslegion": "^2.1"
+        "monkeyscloud/monkeyslegion": "^2.4"
     }
 }
 ```
+
+Package versions are independent. Run `composer show --locked` for the versions your app actually installs. The tables below are a historical 2.1 reference, not current version requirements.
 
 ### Core Packages
 
