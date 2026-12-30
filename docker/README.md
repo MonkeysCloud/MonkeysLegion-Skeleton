@@ -9,12 +9,13 @@ A complete Docker setup for local development and testing of the MonkeysLegion p
 
 ## Quick Start
 
+From the project directory, prepare `.env` and start the stack:
+
 ```bash
-# Fresh source checkout only: cp .env.docker .env
-# For a Composer install, keep .env and apply the Docker service settings below.
-php bin/bootstrap-env.php
-docker compose up -d --build
+php bin/bootstrap-env.php --docker && docker compose up -d --build
 ```
+
+The bootstrap keeps existing secrets and applies Docker settings only to missing or unchanged example values. Review any custom settings against `.env.docker`. If Compose reports a missing secret, rerun the bootstrap from the project root, then check `docker compose config --quiet`. Never commit `.env` or share the output of `docker compose config` without `--quiet`.
 
 ## Service URLs
 
