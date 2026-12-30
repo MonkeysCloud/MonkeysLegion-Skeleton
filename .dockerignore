@@ -1,6 +1,9 @@
 # ── Dependencies (installed inside containers) ────────────────────────────────
 vendor/
 node_modules/
+local-packages/
+composer.local.json
+composer.local.lock
 
 # ── Git ───────────────────────────────────────────────────────────────────────
 .git/
@@ -20,6 +23,7 @@ var/cache/*
 !var/cache/.gitkeep
 var/log/*
 !var/log/.gitkeep
+var/logs/
 var/sessions/*
 !var/sessions/.gitkeep
 var/migrations/*

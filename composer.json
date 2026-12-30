@@ -39,9 +39,10 @@
     },
     "require-dev": {
         "phpunit/phpunit": "^11.0",
-        "monkeyscloud/monkeyslegion-testing": "^1.0",
-        "phpstan/phpstan": "^2.1",
-        "squizlabs/php_codesniffer": "^4.0"
+        "monkeyscloud/monkeyslegion-tenancy": "^1.1.1",
+        "monkeyscloud/monkeyslegion-testing": "^1.2",
+        "php-cs-fixer/shim": "^3.95",
+        "phpstan/phpstan": "^2.1.32"
     },
     "autoload": {
         "psr-4": {
@@ -78,9 +79,9 @@
         "test:feature": "phpunit --testsuite=Feature",
         "test:performance": "phpunit --testsuite=Performance",
         "test:coverage": "phpunit --coverage-html coverage",
-        "phpstan": "phpstan analyse app src tests --level=9",
-        "cs": "phpcs --standard=PSR12 app src tests",
-        "cs-fix": "phpcbf --standard=PSR12 app src tests",
+        "phpstan": "phpstan analyse app src tests --level=9 --memory-limit=512M",
+        "cs": "php-cs-fixer check --config=.php-cs-fixer.dist.php --diff",
+        "cs-fix": "php-cs-fixer fix --config=.php-cs-fixer.dist.php",
         "check": [
             "@cs",
             "@phpstan",

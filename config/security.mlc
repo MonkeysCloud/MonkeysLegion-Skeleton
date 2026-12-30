@@ -3,6 +3,9 @@
 # ═══════════════════════════════════════════════════════════════════════════════
 
 security {
+    # Forwarding headers are off unless trusted proxy IPs/CIDRs are explicitly configured.
+    trusted_proxies = []
+    trusted_proxy_header = ${TRUSTED_PROXY_HEADER:none}
 
     # ── Security Headers ──────────────────────────────────────────────────────
     # Preset: strict | relaxed | api
@@ -22,15 +25,13 @@ security {
     # Directive keys use underscores (MLC keys cannot contain hyphens).
     # The {nonce} placeholder is replaced per-request with a random nonce.
     csp {
-        # In development/skeleton: report-only mode so nothing is blocked.
-        # Set CSP_REPORT_ONLY=false when you are ready to enforce.
-        enabled     = ${CSP_ENABLED:true}
-        report_only = ${CSP_REPORT_ONLY:true}
+        # Production enforces the policy; other environments default to report-only.
+        enabled = ${CSP_ENABLED:true}
 
         directives {
             default_src     = "'self'"
-            script_src      = "'self' {nonce} 'strict-dynamic'"
-            style_src       = "'self' 'unsafe-inline' {nonce} https://fonts.googleapis.com"
+            script_src      = "'self' 'nonce-{nonce}' 'strict-dynamic'"
+            style_src       = "'self' 'nonce-{nonce}' https://fonts.googleapis.com"
             img_src         = "'self' data:"
             connect_src     = "'self' https://fonts.googleapis.com"
             font_src        = "'self' https://fonts.gstatic.com"
@@ -46,10 +47,10 @@ security {
 
     # ── CSRF Protection ───────────────────────────────────────────────────────
     csrf {
-        token_field  = "_csrf"
-        header_name  = "X-CSRF-Token"
-        # URI prefixes that bypass CSRF (e.g. API endpoints using JWT)
-        except = ["/api/"]
+        token_field = "_csrf"
+        header_name = "X-CSRF-Token"
+        # Only exempt specific endpoints that never rely on browser cookies.
+        except = []
     }
 
     # ── Password Security ─────────────────────────────────────────────────────

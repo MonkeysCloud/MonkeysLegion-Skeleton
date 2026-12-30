@@ -1,5 +1,4 @@
 <?php
-declare(strict_types=1);
 
 /**
  * MonkeysLegion v2 — Global Helper Functions.
@@ -7,8 +6,11 @@ declare(strict_types=1);
  * Loaded via composer autoload.files for use in templates and app code.
  */
 
-use MonkeysLegion\I18n\Translator;
+declare(strict_types=1);
 
+use MonkeysLegion\DI\Container;
+use MonkeysLegion\I18n\Translator;
+use MonkeysLegion\Mlc\Config;
 use Psr\Http\Message\ServerRequestInterface;
 
 // ── Path Helpers ──────────────────────────────────────────────
@@ -20,6 +22,9 @@ if (!function_exists('base_path')) {
     function base_path(string $path = ''): string
     {
         $base = defined('ML_BASE_PATH') ? ML_BASE_PATH : getcwd();
+        if (!is_string($base)) {
+            throw new RuntimeException('Unable to determine the application base path.');
+        }
 
         return $path !== '' ? rtrim($base, '/') . '/' . ltrim($path, '/') : $base;
     }
@@ -123,7 +128,16 @@ if (! function_exists('csrf_field')) {
     function csrf_field(): string
     {
         $token = htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8');
-        return '<input type="hidden" name="_csrf" value="' . $token . '" />';
+        $config = Container::instance()->get(Config::class);
+        if (!$config instanceof Config) {
+            throw new LogicException('The container must provide the application configuration.');
+        }
+        $field = htmlspecialchars(
+            $config->getString('security.csrf.token_field', '_csrf') ?? '_csrf',
+            ENT_QUOTES,
+            'UTF-8',
+        );
+        return '<input type="hidden" name="' . $field . '" value="' . $token . '" />';
     }
 }
 
@@ -132,10 +146,13 @@ if (! function_exists('csrf_field')) {
 if (!function_exists('auth_user_id')) {
     function auth_user_id(): ?int
     {
-        /** @var ServerRequestInterface $req */
-        $req = \MonkeysLegion\DI\Container::instance()->get(ServerRequestInterface::class);
+        $req = Container::instance()->get(ServerRequestInterface::class);
+        if (!$req instanceof ServerRequestInterface) {
+            throw new LogicException('The container must provide the current server request.');
+        }
 
-        return $req->getAttribute('userId');
+        $id = $req->getAttribute('userId');
+        return is_int($id) ? $id : null;
     }
 }
 

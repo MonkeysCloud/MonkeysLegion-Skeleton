@@ -1,11 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Performance\Benchmarks;
 
+use MonkeysLegion\Router\CompiledRoutes;
 use MonkeysLegion\Router\RouteCollection;
 use MonkeysLegion\Router\RouteCompiler;
-use MonkeysLegion\Router\CompiledRoutes;
 
 /**
  * Benchmark route matching performance.
@@ -79,15 +80,15 @@ final class RoutingBench
     {
         $collection = new RouteCollection();
 
-        // Always add some standard routes
-        $collection->add('GET', '/health', fn() => null, 'health');
-        $collection->add('GET', '/', fn() => null, 'home');
+        $handler = static fn () => null;
+        $collection->add('GET', '/health', $handler, 'health');
+        $collection->add('POST', '/api/users', $handler, 'api.users.create');
 
-        for ($i = 0; $i < $count; $i++) {
-            $collection->add('GET', "/users/{id:\d+}", fn() => null, "users.show.{$i}");
-            $collection->add('POST', "/api/users", fn() => null, "api.users.create.{$i}");
-            $collection->add('GET', "/posts/{slug}", fn() => null, "posts.show.{$i}");
+        // Distinct routes in the same prefix bucket as the target exercise the dynamic matcher.
+        for ($i = 0; $i < $count - 3; $i++) {
+            $collection->add('GET', "/users/group-{$i}/{id:\d+}", $handler, "users.group.{$i}");
         }
+        $collection->add('GET', '/users/{id:\d+}', $handler, 'users.show');
 
         $compiler = new RouteCompiler();
         return $compiler->compile($collection);

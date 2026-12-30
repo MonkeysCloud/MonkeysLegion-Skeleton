@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Controller;
@@ -20,34 +21,35 @@ final class HomeControllerTest extends TestCase
     {
         // Renderer is final — create a real instance with a mock Loader
         $tempDir = sys_get_temp_dir() . '/ml_test_' . uniqid();
-        mkdir($tempDir, 0755, true);
+        self::assertTrue(mkdir($tempDir, 0700));
         $templatePath = $tempDir . '/home.ml.php';
-        file_put_contents($templatePath, '<html><body>Home Page</body></html>');
+        $compiledPath = $tempDir . '/home.compiled.php';
 
-        $loader = $this->createMock(Loader::class);
-        $loader->method('getSourcePath')->with('home')->willReturn($templatePath);
-        $loader->method('getCompiledPath')->willReturn($tempDir . '/home.compiled.php');
+        try {
+            $template = '<html><body>Home Page</body></html>';
+            self::assertSame(strlen($template), file_put_contents($templatePath, $template));
 
-        $parser = new Parser();
-        $compiler = new Compiler($parser);
-        $renderer = new Renderer($parser, $compiler, $loader, false, $tempDir);
+            $loader = $this->createMock(Loader::class);
+            $loader->method('getSourcePath')->with('home')->willReturn($templatePath);
+            $loader->method('getCompiledPath')->willReturn($compiledPath);
 
-        $controller = new HomeController($renderer);
-        $response = $controller->index();
+            $parser = new Parser();
+            $compiler = new Compiler($parser);
+            $renderer = new Renderer($parser, $compiler, $loader, false, $tempDir);
 
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertStringContainsString(
-            'text/html',
-            $response->getHeaderLine('Content-Type'),
-        );
-        $this->assertStringContainsString(
-            'Home Page',
-            (string) $response->getBody(),
-        );
+            $controller = new HomeController($renderer);
+            $response = $controller->index(new \Laminas\Diactoros\ServerRequest());
 
-        // Cleanup
-        @unlink($templatePath);
-        @unlink($tempDir . '/home.compiled.php');
-        @rmdir($tempDir);
+            self::assertSame(200, $response->getStatusCode());
+            self::assertStringStartsWith('text/html', $response->getHeaderLine('Content-Type'));
+            self::assertStringContainsString('Home Page', (string) $response->getBody());
+        } finally {
+            foreach ([$templatePath, $compiledPath] as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+            rmdir($tempDir);
+        }
     }
 }

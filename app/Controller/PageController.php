@@ -1,10 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Controller;
 
 use MonkeysLegion\Router\Attributes\Route;
 use MonkeysLegion\Http\Message\Response;
+use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * Static web pages.
@@ -12,8 +14,9 @@ use MonkeysLegion\Http\Message\Response;
 final class PageController
 {
     public function __construct(
-        private readonly HomeController $welcome,
-    ) {}
+        private readonly HomeController $home,
+    ) {
+    }
 
     #[Route(
         methods: 'GET',
@@ -22,8 +25,8 @@ final class PageController
         summary: 'About page',
         tags: ['Page'],
     )]
-    public function about(): Response
+    public function about(ServerRequestInterface $request): Response
     {
-        return $this->welcome->renderWelcome('About MonkeysLegion');
+        return $this->home->renderWelcome($request, 'About MonkeysLegion');
     }
 }

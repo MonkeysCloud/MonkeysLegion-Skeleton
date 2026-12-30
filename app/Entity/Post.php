@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Entity;
@@ -13,8 +14,6 @@ use MonkeysLegion\Entity\Attributes\ManyToOne;
 use MonkeysLegion\Entity\Attributes\OneToMany;
 use MonkeysLegion\Entity\Attributes\SoftDeletes;
 use MonkeysLegion\Entity\Attributes\Timestamps;
-
-
 
 /**
  * Blog post entity demonstrating full v2 entity capabilities.

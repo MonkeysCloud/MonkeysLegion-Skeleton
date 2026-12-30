@@ -1,10 +1,10 @@
 <?php
-declare(strict_types=1);
 
 /**
  * MonKeysLegion Framework — Pest PHP Bootstrap
  *
- * Load this file in your phpunit.xml as a bootstrap to enable Pest support.
+ * If you install Pest, add the following configuration to this file.
+ * PHPUnit remains the default runner and does not load Pest.
  *
  * Usage in tests/Pest.php:
  *   <?php
@@ -33,31 +33,9 @@ declare(strict_types=1);
  *   it('can get homepage', function () {
  *       $this->get('/')->assertOk();
  *   });
+ *
+ * Inside a test closure, FakesServices exposes $this->fakeQueue(),
+ * $this->fakeMail(), and $this->fakeEvents().
  */
 
-// This file is a documentation bootstrap. It only loads if Pest is installed.
-if (!class_exists(\Pest\Pest::class)) {
-    return;
-}
-
-// Register global helper functions for Pest tests
-if (!function_exists('fakeQueue')) {
-    function fakeQueue(): \MonkeysLegion\Testing\Fakes\QueueFake
-    {
-        return test()->fakeQueue();
-    }
-}
-
-if (!function_exists('fakeMail')) {
-    function fakeMail(): \MonkeysLegion\Testing\Fakes\MailFake
-    {
-        return test()->fakeMail();
-    }
-}
-
-if (!function_exists('fakeEvents')) {
-    function fakeEvents(): \MonkeysLegion\Testing\Fakes\EventFake
-    {
-        return test()->fakeEvents();
-    }
-}
+declare(strict_types=1);

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Enum;
@@ -49,9 +50,9 @@ enum OrderStatus: string
      */
     public static function active(): array
     {
-        return array_filter(
+        return array_values(array_filter(
             self::cases(),
-            fn(self $s) => !$s->isFinal(),
-        );
+            fn (self $s) => !$s->isFinal(),
+        ));
     }
 }

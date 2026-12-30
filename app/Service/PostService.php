@@ -1,13 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Service;
 
 use MonkeysLegion\DI\Attributes\Singleton;
 use Psr\EventDispatcher\EventDispatcherInterface;
-
 use Psr\Log\LoggerInterface;
-
 use App\Dto\CreatePostRequest;
 use App\Entity\Post;
 use App\Entity\User;
@@ -24,7 +23,8 @@ final class PostService
         private readonly PostRepository $posts,
         private readonly EventDispatcherInterface $events,
         private readonly LoggerInterface $logger,
-    ) {}
+    ) {
+    }
 
     public function createPost(CreatePostRequest $dto, User $author): Post
     {

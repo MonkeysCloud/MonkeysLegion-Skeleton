@@ -24,7 +24,9 @@ QUEUE_DEFAULT=null
 ML_WORKER_SOAK_MARKER=$marker
 EOF
 # Isolate any writable project data touched by the legacy FPM entry point.
-rsync -a --exclude .git --exclude .env --exclude vendor --exclude node_modules --exclude var --exclude storage --exclude public/build "$root/" "$work/app/"
+rsync -a --exclude .git --exclude /.env --exclude '/.env.local*' --exclude local-packages --exclude planning \
+    --exclude composer.lock --exclude vendor --exclude node_modules --exclude var --exclude storage --exclude public/build \
+    "$root/" "$work/app/"
 cp "$ML_ENV_FILE" "$work/app/.env"
 mkdir -p "$work/app/public/build"
 printf '/* compose-smoke */\n' > "$work/app/public/build/compose-smoke.css"

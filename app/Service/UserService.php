@@ -1,13 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Service;
 
 use MonkeysLegion\DI\Attributes\Singleton;
 use Psr\EventDispatcher\EventDispatcherInterface;
-
 use Psr\Log\LoggerInterface;
-
 use App\Dto\CreateUserRequest;
 use App\Dto\UpdateUserRequest;
 use App\Entity\User;
@@ -25,7 +24,8 @@ final class UserService
         private readonly UserRepository $users,
         private readonly EventDispatcherInterface $events,
         private readonly LoggerInterface $logger,
-    ) {}
+    ) {
+    }
 
     public function createUser(CreateUserRequest $dto): User
     {

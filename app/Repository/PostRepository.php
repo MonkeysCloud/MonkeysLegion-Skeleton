@@ -1,10 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Repository;
 
 use App\Entity\Post;
 use MonkeysLegion\Query\Repository\EntityRepository;
+use UnexpectedValueException;
 
 /**
  * @extends EntityRepository<Post>
@@ -44,17 +46,22 @@ class PostRepository extends EntityRepository
     public function search(string $term): array
     {
         // Use query() for LIKE, then batch-load via findByIds() (2 queries, not N+1)
-        $ids = array_column(
-            $this->query()
-                ->where('status', '=', 'published')
-                ->whereNull('deleted_at')
-                ->where('title', 'LIKE', "%{$term}%")
-                ->orderBy('published_at', 'DESC')
-                ->get(),
-            'id',
-        );
+        $rows = $this->query()
+            ->where('status', '=', 'published')
+            ->whereNull('deleted_at')
+            ->where('title', 'LIKE', "%{$term}%")
+            ->orderBy('published_at', 'DESC')
+            ->get();
 
-        /** @var list<Post> */
+        $ids = [];
+        foreach ($rows as $row) {
+            $id = $row['id'] ?? null;
+            if (!is_int($id) && !is_string($id)) {
+                throw new UnexpectedValueException('Expected an integer or string post ID from the database.');
+            }
+            $ids[] = $id;
+        }
+
         return $this->findByIds($ids);
     }
 }

@@ -1,12 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Performance\Benchmarks;
 
-use MonkeysLegion\Http\Middleware\MiddlewareDispatcher;
-use MonkeysLegion\Http\Message\Request;
+use MonkeysLegion\Http\Factory\HttpFactory;
 use MonkeysLegion\Http\Message\Response;
-use MonkeysLegion\Http\Message\Stream;
+use MonkeysLegion\Http\MiddlewareDispatcher;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -20,9 +20,11 @@ final class MiddlewareBench
     private MiddlewareDispatcher $dispatcher1;
     private MiddlewareDispatcher $dispatcher5;
     private MiddlewareDispatcher $dispatcher10;
+    private ServerRequestInterface $request;
 
     public function __construct()
     {
+        $this->request = (new HttpFactory())->createServerRequest('GET', 'http://localhost:8080/test');
         $this->dispatcher1 = $this->buildDispatcher(1);
         $this->dispatcher5 = $this->buildDispatcher(5);
         $this->dispatcher10 = $this->buildDispatcher(10);
@@ -35,7 +37,7 @@ final class MiddlewareBench
      */
     public function benchPipeline1(): void
     {
-        $this->dispatcher1->handle($this->makeRequest());
+        $this->dispatcher1->handle($this->request);
     }
 
     /**
@@ -45,7 +47,7 @@ final class MiddlewareBench
      */
     public function benchPipeline5(): void
     {
-        $this->dispatcher5->handle($this->makeRequest());
+        $this->dispatcher5->handle($this->request);
     }
 
     /**
@@ -55,42 +57,31 @@ final class MiddlewareBench
      */
     public function benchPipeline10(): void
     {
-        $this->dispatcher10->handle($this->makeRequest());
+        $this->dispatcher10->handle($this->request);
     }
 
     private function buildDispatcher(int $middlewareCount): MiddlewareDispatcher
     {
-        $middleware = [];
-        for ($i = 0; $i < $middlewareCount; $i++) {
-            $middleware[] = new PassthroughMiddleware();
-        }
+        $middleware = new class () implements MiddlewareInterface {
+            public function process(
+                ServerRequestInterface $request,
+                RequestHandlerInterface $handler,
+            ): ResponseInterface {
+                return $handler->handle($request);
+            }
+        };
 
-        return new MiddlewareDispatcher(
-            $middleware,
-            new FinalHandler(),
-        );
-    }
+        $finalHandler = new readonly class (Response::text('ok')) implements RequestHandlerInterface {
+            public function __construct(private ResponseInterface $response)
+            {
+            }
 
-    private function makeRequest(): ServerRequestInterface
-    {
-        return new Request('GET', 'http://localhost:8080/test', []);
-    }
-}
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return $this->response;
+            }
+        };
 
-final class PassthroughMiddleware implements MiddlewareInterface
-{
-    public function process(
-        ServerRequestInterface $request,
-        RequestHandlerInterface $handler,
-    ): ResponseInterface {
-        return $handler->handle($request);
-    }
-}
-
-final class FinalHandler implements RequestHandlerInterface
-{
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        return new Response(Stream::createFromString('ok'), 200, []);
+        return new MiddlewareDispatcher(array_fill(0, $middlewareCount, $middleware), $finalHandler);
     }
 }

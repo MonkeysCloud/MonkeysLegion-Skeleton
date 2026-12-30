@@ -1,9 +1,11 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Controller;
 
 use App\Controller\Api\PostController;
+use App\Dto\CreatePostRequest;
 use App\Entity\Post;
 use App\Entity\User;
 use App\Repository\PostRepository;
@@ -56,6 +58,7 @@ final class PostControllerTest extends TestCase
         return new PostController($service, $repo);
     }
 
+    /** @param array<string, mixed> $queryParams */
     private function mockRequest(array $queryParams = []): ServerRequestInterface
     {
         $request = $this->createMock(ServerRequestInterface::class);
@@ -73,7 +76,9 @@ final class PostControllerTest extends TestCase
         $response = $controller->index($this->mockRequest());
 
         $this->assertSame(200, $response->getStatusCode());
-        $body = json_decode((string) $response->getBody(), true);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertIsArray($body);
+        $this->assertIsArray($body['data'] ?? null);
         $this->assertCount(2, $body['data']);
     }
 
@@ -87,8 +92,55 @@ final class PostControllerTest extends TestCase
         $response = $controller->index($this->mockRequest(['q' => 'hello']));
 
         $this->assertSame(200, $response->getStatusCode());
-        $body = json_decode((string) $response->getBody(), true);
+        $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertIsArray($body);
+        $this->assertIsArray($body['data'] ?? null);
         $this->assertCount(1, $body['data']);
+    }
+
+    #[Test]
+    public function indexRejectsNonStringSearchQuery(): void
+    {
+        $repo = $this->createMock(PostRepository::class);
+        $repo->expects($this->never())->method('search');
+        $repo->expects($this->never())->method('findPublished');
+
+        $response = $this->makeController($repo)->index($this->mockRequest(['q' => ['hello']]));
+
+        $this->assertSame(400, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function createUsesTheAuthenticatedUser(): void
+    {
+        $author = $this->makePost()->author;
+        $repo = $this->createMock(PostRepository::class);
+        $repo->expects($this->once())->method('persist')->willReturnCallback(function (Post $post) use ($author): void {
+            $this->assertSame($author, $post->author);
+            new \ReflectionProperty($post, 'id')->setValue($post, 10);
+            new \ReflectionProperty($post, 'created_at')->setValue($post, new \DateTimeImmutable());
+            new \ReflectionProperty($post, 'updated_at')->setValue($post, new \DateTimeImmutable());
+        });
+        $request = $this->createMock(ServerRequestInterface::class);
+        $request->expects($this->once())->method('getAttribute')->with('auth.user')->willReturn($author);
+
+        $response = $this->makeController($repo)->create(new CreatePostRequest('Title', 'Content'), $request);
+
+        $this->assertSame(201, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function createRejectsMissingAuthenticatedUser(): void
+    {
+        $repo = $this->createMock(PostRepository::class);
+        $repo->expects($this->never())->method('persist');
+
+        $response = $this->makeController($repo)->create(
+            new CreatePostRequest('Title', 'Content'),
+            $this->mockRequest(),
+        );
+
+        $this->assertSame(401, $response->getStatusCode());
     }
 
     #[Test]

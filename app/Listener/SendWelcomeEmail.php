@@ -1,12 +1,11 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Listener;
 
 use MonkeysLegion\Events\Attribute\Listener;
-
 use Psr\Log\LoggerInterface;
-
 use App\Event\UserCreated;
 use App\Job\SendWelcomeEmailJob;
 
@@ -18,7 +17,8 @@ final class SendWelcomeEmail
 {
     public function __construct(
         private readonly LoggerInterface $logger,
-    ) {}
+    ) {
+    }
 
     public function __invoke(UserCreated $event): void
     {

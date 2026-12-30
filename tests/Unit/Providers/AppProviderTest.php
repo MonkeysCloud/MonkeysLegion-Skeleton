@@ -1,9 +1,11 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Providers;
 
 use App\Providers\AppProvider;
+use MonkeysLegion\Framework\Provider\ProviderScanner;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -12,29 +14,28 @@ use PHPUnit\Framework\TestCase;
 final class AppProviderTest extends TestCase
 {
     #[Test]
-    public function getDefinitionsReturnsArray(): void
+    public function hasNoBindingsByDefault(): void
     {
         $provider = new AppProvider();
         $definitions = $provider->getDefinitions();
 
-        $this->assertIsArray($definitions);
+        $this->assertSame([], $definitions);
     }
 
     #[Test]
-    public function hasProviderAttribute(): void
+    public function isDiscoveredWhenTheProviderAttributeIsRequired(): void
     {
-        $ref = new \ReflectionClass(AppProvider::class);
-        $attrs = $ref->getAttributes();
-        $names = array_map(fn(\ReflectionAttribute $a) => $a->getName(), $attrs);
+        $providers = new ProviderScanner()->scan(dirname(__DIR__, 3) . '/app/Providers', 'App\\Providers');
 
-        $this->assertContains('MonkeysLegion\Framework\Attributes\Provider', $names);
+        $this->assertContains(AppProvider::class, $providers);
     }
 
     #[Test]
-    public function canBeInstantiated(): void
+    public function loadsEagerlyInAllContexts(): void
     {
         $provider = new AppProvider();
 
-        $this->assertInstanceOf(AppProvider::class, $provider);
+        $this->assertSame('all', $provider->context());
+        $this->assertFalse($provider->isDeferred());
     }
 }

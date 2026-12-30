@@ -31,6 +31,7 @@ use RuntimeException;
 
 final class WorkerIsolationTest extends WorkerTestCase
 {
+    /** @return iterable<string, array{bool, bool}> */
     public static function cases(): iterable
     {
         yield 'successful warm-up, authenticated probe' => [false, true];
@@ -52,12 +53,15 @@ final class WorkerIsolationTest extends WorkerTestCase
                 static function (ResponseInterface $response) use ($authenticated): array {
                     $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
                     self::assertSame(200, $response->getStatusCode());
+                    self::assertIsArray($body);
+                    self::assertArrayHasKey('before', $body);
+                    self::assertArrayHasKey('after', $body);
                     self::assertSame([null, false, null, 'en', 'boot'], $body['before']);
                     self::assertSame($authenticated ? [2, 'beta', 'es'] : [null, null, 'en'], $body['after']);
                     self::assertNull(TenantContext::get());
                     $headers = array_change_key_case($response->getHeaders(), CASE_LOWER);
                     ksort($headers);
-                    return [$response->getStatusCode(), $headers, $body];
+                    return ['status' => $response->getStatusCode(), 'headers' => $headers, 'body' => $body];
                 },
             );
         } finally {
@@ -83,7 +87,7 @@ final class WorkerIsolationTest extends WorkerTestCase
             $users[$id]->method('getAuthIdentifier')->willReturn($id);
         }
         $locales = new LocaleManager('en', ['en', 'fr', 'es']);
-        $state = (object) ['config' => 'boot'];
+        $state = new WorkerFixtureState();
         $failure = new RuntimeException('Synthetic failing request');
         $endpoint = new class ($session, $guard, $locales, $state, $users, $failure) implements RequestHandlerInterface {
             /** @param array<int, AuthenticatableInterface> $users */
@@ -91,10 +95,11 @@ final class WorkerIsolationTest extends WorkerTestCase
                 private readonly SessionManager $session,
                 private readonly SessionGuard $guard,
                 private readonly LocaleManager $locales,
-                private readonly object $state,
+                private readonly WorkerFixtureState $state,
                 private readonly array $users,
                 private readonly RuntimeException $failure,
-            ) {}
+            ) {
+            }
 
             public function handle(ServerRequestInterface $request): ResponseInterface
             {
@@ -128,7 +133,9 @@ final class WorkerIsolationTest extends WorkerTestCase
             }
         };
         $reset = new readonly class ($locales, $state) implements ResetInterface {
-            public function __construct(private LocaleManager $locales, private object $state) {}
+            public function __construct(private LocaleManager $locales, private WorkerFixtureState $state)
+            {
+            }
 
             public function reset(): void
             {
@@ -145,7 +152,9 @@ final class WorkerIsolationTest extends WorkerTestCase
         $worker = $kernel->sequentialHandler([$reset]);
 
         return new readonly class ($worker, $failure) implements RequestHandlerInterface {
-            public function __construct(private RequestHandlerInterface $worker, private RuntimeException $failure) {}
+            public function __construct(private RequestHandlerInterface $worker, private RuntimeException $failure)
+            {
+            }
 
             public function handle(ServerRequestInterface $request): ResponseInterface
             {

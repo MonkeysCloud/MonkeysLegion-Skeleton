@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Event;
@@ -13,5 +14,6 @@ final readonly class PostPublished
     public function __construct(
         public Post $post,
         public \DateTimeImmutable $publishedAt = new \DateTimeImmutable(),
-    ) {}
+    ) {
+    }
 }

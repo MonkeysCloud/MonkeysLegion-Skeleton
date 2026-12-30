@@ -1,0 +1,22 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/php-quality.yml
+    with:
+      # Add PHP 8.6 once the toolchain and dependency constraints support it.
+      php-versions: '["8.4", "8.5"]'
+      static-analysis-required: true
+      semgrep: true
+
+  release-preflight:
+    name: Release preflight and documentation bundle tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: node --test tests/monorepo-preflight.test.mjs bin/tests/export-agent-docs.test.mjs bin/tests/build-agent-docs-site.test.mjs

@@ -28,7 +28,9 @@ final class WorkerDatabaseTransactions implements ConnectionEventDispatcherInter
     {
         foreach ($manager->stats() as $stats) {
             if ($stats->active > 0) {
-                throw new LogicException('Worker transaction monitoring must be installed before managed connections open.');
+                throw new LogicException(
+                    'Worker transaction monitoring must be installed before managed connections open.',
+                );
             }
         }
 
@@ -63,8 +65,12 @@ final class WorkerDatabaseTransactions implements ConnectionEventDispatcherInter
         $this->delegate?->onError($connection, $error);
     }
 
-    public function onQueryExecuted(ConnectionInterface $connection, string $sql, array $params, float $durationMs): void
-    {
+    public function onQueryExecuted(
+        ConnectionInterface $connection,
+        string $sql,
+        array $params,
+        float $durationMs,
+    ): void {
         $this->delegate?->onQueryExecuted($connection, $sql, $params, $durationMs);
     }
 }

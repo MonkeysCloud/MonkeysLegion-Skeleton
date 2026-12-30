@@ -1,21 +1,19 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Laminas\Diactoros\ServerRequestFactory;
+use Laminas\Diactoros\UriFactory;
 use MonkeysLegion\DI\Container;
-use MonkeysLegion\Framework\Application;
-use MonkeysLegion\Config\Providers\MiddlewareProvider;
-use MonkeysLegion\Config\Providers\RoutingProvider;
-use MonkeysLegion\Config\Providers\SessionProvider;
-use MonkeysLegion\Config\Providers\TemplateProvider;
-use MonkeysLegion\Http\MiddlewareDispatcher;
 use MonkeysLegion\Http\Message\Stream;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Laminas\Diactoros\ServerRequestFactory;
-use Laminas\Diactoros\UriFactory;
+use Psr\Http\Server\RequestHandlerInterface;
+use Tests\Support\HttpTestApplication;
 
 /**
  * Base class for feature tests.
@@ -23,44 +21,24 @@ use Laminas\Diactoros\UriFactory;
  * Boots the full application including middleware pipeline and
  * dispatches requests through the complete HTTP lifecycle.
  */
+#[RunTestsInSeparateProcesses]
 abstract class FeatureTestCase extends TestCase
 {
     protected Container $container;
-    protected ?MiddlewareDispatcher $dispatcher = null;
+    private RequestHandlerInterface $http;
 
     protected function setUp(): void
     {
-        if (!defined('ML_BASE_PATH')) {
-            define('ML_BASE_PATH', realpath(__DIR__ . '/../../'));
-        }
-
-        $this->container = Application::create(basePath: ML_BASE_PATH)
-            ->withProviders([
-                RoutingProvider::class,
-                SessionProvider::class,
-                TemplateProvider::class,
-                MiddlewareProvider::class,
-            ])
-            ->boot();
-
-        try {
-            if ($this->container->has(MiddlewareDispatcher::class)) {
-                $this->dispatcher = $this->container->get(MiddlewareDispatcher::class);
-            }
-        } catch (\Throwable) {
-            // MiddlewareDispatcher not resolvable — dispatch() will skip tests
-        }
+        $app = HttpTestApplication::create();
+        $this->container = $app->boot();
+        $this->http = $app->workerHandler();
     }
 
     // ── Dispatch Through Pipeline ──────────────────────────────
 
     protected function dispatch(ServerRequestInterface $request): ResponseInterface
     {
-        if ($this->dispatcher === null) {
-            $this->markTestSkipped('MiddlewareDispatcher not available in the container.');
-        }
-
-        return $this->dispatcher->handle($request);
+        return $this->http->handle($request);
     }
 
     // ── Request Factories ──────────────────────────────────────
@@ -164,7 +142,8 @@ abstract class FeatureTestCase extends TestCase
     ): void {
         $body = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
 
-        $this->assertArrayHasKey($key, $body);
+        self::assertIsArray($body, 'Expected the JSON response to decode to an array.');
+        self::assertArrayHasKey($key, $body);
     }
 
     protected function assertResponseContains(

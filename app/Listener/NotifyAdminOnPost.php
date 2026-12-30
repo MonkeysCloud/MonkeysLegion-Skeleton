@@ -1,12 +1,11 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Listener;
 
 use MonkeysLegion\Events\Attribute\Listener;
-
 use Psr\Log\LoggerInterface;
-
 use App\Event\PostPublished;
 
 /**
@@ -17,7 +16,8 @@ final class NotifyAdminOnPost
 {
     public function __construct(
         private readonly LoggerInterface $logger,
-    ) {}
+    ) {
+    }
 
     public function __invoke(PostPublished $event): void
     {

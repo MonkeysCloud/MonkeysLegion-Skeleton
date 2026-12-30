@@ -1,12 +1,11 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Job;
 
 use MonkeysLegion\Queue\Contracts\ShouldQueue;
-
 use Psr\Log\LoggerInterface;
-
 use App\Repository\UserRepository;
 
 /**
@@ -16,7 +15,8 @@ final class SendWelcomeEmailJob implements ShouldQueue
 {
     public function __construct(
         private readonly int $userId,
-    ) {}
+    ) {
+    }
 
     public function handle(
         UserRepository $users,

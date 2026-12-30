@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Controller\Api;
@@ -9,9 +10,7 @@ use MonkeysLegion\Router\Attributes\Middleware;
 use MonkeysLegion\Auth\Attribute\Authenticated;
 use MonkeysLegion\Auth\Attribute\RequiresRole;
 use MonkeysLegion\Http\Message\Response;
-
 use Psr\Http\Message\ServerRequestInterface;
-
 use App\Dto\CreateUserRequest;
 use App\Dto\UpdateUserRequest;
 use App\Resource\UserResource;
@@ -29,7 +28,8 @@ final class UserController
     public function __construct(
         private readonly UserService $service,
         private readonly UserRepository $users,
-    ) {}
+    ) {
+    }
 
     #[Route('GET', '/', name: 'users.index', summary: 'List all users', tags: ['Users'])]
     public function index(ServerRequestInterface $request): Response
