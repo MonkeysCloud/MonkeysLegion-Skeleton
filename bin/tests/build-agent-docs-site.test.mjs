@@ -21,6 +21,10 @@ async function setup(t) {
     await mkdir(join(dir, 'planning'));
     await writeFile(join(dir, 'planning/private.md'), 'Private planning sentinel');
   }
+  // Model a release tag from before the migration guides were introduced.
+  for (const slug of ['support-windows', 'upgrading-2x', 'from-laravel', 'from-symfony']) {
+    await rm(join(old, 'docs/guides', `${slug}.md`));
+  }
   const run = (...args) => spawnSync(process.execPath, [builder, '--out', out, ...args], {
     cwd: root, encoding: 'utf8',
   });
@@ -52,7 +56,12 @@ test('builds site-wide indexes and keeps immutable releases separate from the de
     await assertLinks(out, `${version}/llms.txt`);
     await assertLinks(out, `${version}/llms-full.txt`);
     await assertLinks(out, `${version}/guides/getting-started.md`);
-    assert.ok(!(await readdir(join(out, version, 'guides'))).includes('security.md'));
+    const files = await readdir(join(out, version, 'guides'));
+    assert.ok(files.includes('security.md'));
+    for (const slug of ['support-windows', 'upgrading-2x', 'from-laravel', 'from-symfony']) {
+      assert.equal(files.includes(`${slug}.md`), version === '2.10.0');
+      if (version === '2.10.0') await assertLinks(out, `${version}/guides/${slug}.md`);
+    }
   }
   assert.match(await readFile(join(out, '2.9.0/llms-full.txt'), 'utf8'), /Older content/);
   assert.equal(run(...args).status, 1);

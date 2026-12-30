@@ -2,6 +2,14 @@
 
 ## Guides
 
+- [Release policy](guides/release-policy.md)
+- [2.x support windows](guides/support-windows.md)
+- [Security](guides/security.md)
+- [Upgrade an existing 2.x app](guides/upgrading-2x.md)
+- [For Laravel developers](guides/from-laravel.md)
+- [For Symfony developers](guides/from-symfony.md)
+- [Upgrade rehearsal](guides/phase-5-upgrade-rehearsal.md)
+
 ### Getting Started
 - [Getting Started](guides/getting-started.md) — Installation, first app, directory structure
 - [Architecture](guides/architecture.md) — Request lifecycle, DI, service providers, config
