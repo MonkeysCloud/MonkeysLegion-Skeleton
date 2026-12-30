@@ -1,0 +1,12 @@
+# Upgrade an existing MonkeysLegion 2.x app
+
+Upgrade dependencies in your existing project. Do not copy a new starter over application files or assume a fresh-install smoke test proves an upgrade preserves data.
+
+1. In a clean branch, record the current PHP version, the installed package versions and `composer.lock`. Back up the database and any durable worker state. Preserve configuration and secrets outside Git.
+2. Run `composer validate`, `composer audit --locked`, and your existing tests. With a CLI release that provides `upgrade:check`, run `php vendor/bin/ml upgrade:check --json`. Review the reported compatibility paths and the dedicated deprecations log locally. A missing log is not evidence that the app emits no deprecations. The command does not update packages or files.
+3. Confirm your existing root constraint admits the target. For the tested Framework 2.3.2 → 2.4.0 path, run `composer update --with=monkeyscloud/monkeyslegion:2.4.0 --prefer-dist` in the clean branch and review the entire lock diff. If your manifest excludes the target, change the constraint explicitly and review it separately.
+4. When the optional MonkeysLegion Rector package is available, use its 2.x set in development only. Start with `vendor/bin/rector process --dry-run`; restrict paths to app-owned PHP. The rules only rename equivalent search constructors and rewrite explicit legacy HTTP bootstrap calls where the installed target supports the replacement. Neither rule upgrades configuration, sessions, or data. Review any diff before applying it.
+5. For legacy database PHP configuration, check connection names and defaults when moving to MLC. For logging, compare effective handler paths and retention. For a CSRF middleware alias, verify custom bindings, cookie-authenticated routes, and exclusions; do not blindly replace it. See the [security guide](security.md).
+6. Run the updated app from a clean locked install against disposable service data. Verify sign-in and session continuity, authorization, representative reads/writes, migrations and queue consumption; rebuild the frontend where applicable. Restart persistent workers after deployment. Roll back the application and lock together; only roll back a database when the backup or migration plan is safe for writes made after deployment.
+
+These steps cover compatible 2.x dependency upgrades. They do not qualify hosted infrastructure, a major upgrade, or a downgrade of persisted data.

@@ -14,25 +14,39 @@ const guides = [
   ['OAuth Socialite', 'oauth-socialite', 'Social login integration.'],
   ['Testing', 'testing', 'Test suites, test helpers, and assertions.'],
   ['Deployment', 'deployment', 'Production configuration and deployment.'],
+  // Older release tags predate these guides. Include them only where present.
+  ['Release policy', 'release-policy', 'Compatibility and release distribution.', true],
+  ['Security guide', 'security', 'Deployment controls and private reporting.', true],
+  ['Support windows', 'support-windows', 'Support policy and version matrix.', true],
+  ['Upgrade an existing 2.x app', 'upgrading-2x', 'Dependency upgrades and rollback rehearsal.', true],
+  ['For Laravel developers', 'from-laravel', 'Port a Laravel feature to MonkeysLegion.', true],
+  ['For Symfony developers', 'from-symfony', 'Port a Symfony feature to MonkeysLegion.', true],
 ];
 
 export const isVersion = (version) => /^2\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version);
-const guidePaths = new Set(guides.map(([, slug]) => `guides/${slug}.md`));
-
 export async function readGuides(source) {
   const root = await realpath(source);
-  return Promise.all(guides.map(async ([name, slug, description]) => {
+  const files = await Promise.all(guides.map(async ([name, slug, description, optional]) => {
     const path = `guides/${slug}.md`;
     const file = resolve(root, 'docs', path);
-    if (await realpath(file) !== file) throw new Error(`Unexpected symlink in documentation path: ${file}`);
+    let resolved;
+    try {
+      resolved = await realpath(file);
+    } catch (error) {
+      if (optional && error.code === 'ENOENT') return null;
+      throw error;
+    }
+    if (resolved !== file) throw new Error(`Unexpected symlink in documentation path: ${file}`);
     const content = (await readFile(file, 'utf8')).trimEnd();
     return { name, path, description, content };
   }));
+  return files.filter(Boolean);
 }
 
 export function renderSnapshot(version, files, prefix = '') {
   const title = `# MonkeysLegion ${version}\n\n> Application development guides for the MonkeysLegion skeleton.\n`;
   const index = files.map(({ name, path, description }) => `- [${name}](${prefix}${path}): ${description}`).join('\n');
+  const guidePaths = new Set(files.map(({ path }) => path));
   const full = files.map(({ path, content }) => {
     const linkedContent = content.replace(/\]\(([\w-]+\.md)(#[^)]*)?\)/g, (link, target, anchor = '') =>
       guidePaths.has(`guides/${target}`) ? `](${prefix}guides/${target}${anchor})` : link);
