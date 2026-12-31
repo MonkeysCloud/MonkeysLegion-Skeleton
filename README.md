@@ -481,90 +481,90 @@ The only PHP config file is `config/app.php` — reserved exclusively for DI con
 
 ## 📦 Package Ecosystem
 
-The Skeleton requires the full `monkeyscloud/monkeyslegion` meta-package:
+The Skeleton requires the full `monkeyscloud/monkeyslegion` framework package:
 
 ```json
 {
     "require": {
-        "monkeyscloud/monkeyslegion": "^2.4"
+        "monkeyscloud/monkeyslegion": "^2.4.2"
     }
 }
 ```
 
-Package versions are independent. Run `composer show --locked` for the versions your app actually installs. The tables below are a historical 2.1 reference, not current version requirements.
+Packages are versioned independently. Run `composer show "monkeyscloud/*"` to see installed versions and `composer outdated "monkeyscloud/*"` to check for newer releases. Composer can select a newer compatible release than the minimum shown in `composer.json`.
 
 ### Core Packages
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `monkeyslegion` | 2.1.2 | Meta-package — bridges skeleton to all sub-packages |
-| `monkeyslegion-core` | 2.1.0 | Kernel, Application builder, GDPR, health checks, OPcache |
-| `monkeyslegion-di` | 2.0.1 | PSR-11 DI container with `#[Singleton]`, `#[Provider]` |
-| `monkeyslegion-mlc` | 2.0.0 | `.mlc` config parser |
-| `monkeyslegion-contracts` | 2.0.0 | Shared interfaces |
-| `monkeyslegion-env` | 2.0.0 | Environment loader |
+| Package | Purpose |
+|---------|---------|
+| `monkeyslegion` | Full framework, including the standard package integrations |
+| `monkeyslegion-core` | Kernel, Application builder, GDPR, health checks, OPcache |
+| `monkeyslegion-di` | PSR-11 DI container with `#[Singleton]`, `#[Provider]` |
+| `monkeyslegion-mlc` | `.mlc` config parser |
+| `monkeyslegion-contracts` | Shared interfaces |
+| `monkeyslegion-env` | Environment loader |
 
 ### HTTP & Routing
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `monkeyslegion-http` | 2.1.0 | PSR-7 messages + 12 middleware (CSP, Compression, etc.) |
-| `monkeyslegion-router` | 2.2.0 | Attribute routing, `#[ApiVersion]`, `#[Deprecated]` |
-| `monkeyslegion-session` | 2.0.0 | Session management, CSRF |
-| `monkeyslegion-validation` | 2.1.0 | DTO validation, `#[NotPwned]` HIBP check |
+| Package | Purpose |
+|---------|---------|
+| `monkeyslegion-http` | PSR-7 messages + 12 middleware (CSP, Compression, etc.) |
+| `monkeyslegion-router` | Attribute routing, `#[ApiVersion]`, `#[Deprecated]` |
+| `monkeyslegion-session` | Session management, CSRF |
+| `monkeyslegion-validation` | DTO validation, `#[NotPwned]` HIBP check |
 
 ### Database & ORM
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `monkeyslegion-database` | 2.2.0 | PDO MySQL, factories, nested transactions |
-| `monkeyslegion-query` | 2.1.0 | Query builder, `whereHas`, `load()`, SQL safety |
-| `monkeyslegion-entity` | 2.1.0 | Entity mapper, casts (JSON, Enum, DateTime, etc.) |
-| `monkeyslegion-migration` | 2.0.0 | Schema diff + migration runner |
+| Package | Purpose |
+|---------|---------|
+| `monkeyslegion-database` | PDO MySQL, factories, nested transactions |
+| `monkeyslegion-query` | Query builder, `whereHas`, `load()`, SQL safety |
+| `monkeyslegion-entity` | Entity mapper, casts (JSON, Enum, DateTime, etc.) |
+| `monkeyslegion-migration` | Schema diff + migration runner |
 
 ### Auth & Security
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `monkeyslegion-auth` | 2.2.0 | JWT, RBAC, 2FA, OAuth (6 providers), API keys, audit |
-| `monkeyslegion-permissions` | 1.1.0 | Fine-grained permission system |
-| `monkeyslegion-encryption` | 1.0.1 | Encryption utilities |
+| Package | Purpose |
+|---------|---------|
+| `monkeyslegion-auth` | JWT, RBAC, 2FA, OAuth (6 providers), API keys, audit |
+| `monkeyslegion-permissions` | Fine-grained permission system |
+| `monkeyslegion-encryption` | Encryption utilities |
 
 ### Frontend
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `monkeyslegion-inertia` | 1.0.0 | Inertia.js adapter with SSR |
-| `monkeyslegion-vite` | 1.0.0 | Vite asset pipeline, `@vite` directive, route exporter |
-| `monkeyslegion-template` | 2.0.0 | MLView Blade-like template engine |
+| Package | Purpose |
+|---------|---------|
+| `monkeyslegion-inertia` | Inertia.js adapter with SSR |
+| `monkeyslegion-vite` | Vite asset pipeline, `@vite` directive, route exporter |
+| `monkeyslegion-template` | MLView Blade-like template engine |
 
-### New Ecosystem Packages (v2.1)
+### Optional Capabilities
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `monkeyslegion-feature-flags` | 1.0.1 | Memory/Database/Redis feature flag drivers |
-| `monkeyslegion-webhooks` | 1.0.1 | HMAC signing, retry, delivery tracking |
-| `monkeyslegion-markdown` | 1.0.1 | Pure PHP Markdown renderer |
-| `monkeyslegion-search` | 1.1.0 | Null/Database/Meilisearch search engines |
-| `monkeyslegion-notifications` | 1.1.0 | Mail/Slack/Teams/Webhook channels |
-| `monkeyslegion-testing` | 1.0.0 | HTTP testing DSL, fakes, snapshots |
+| Package | Purpose |
+|---------|---------|
+| `monkeyslegion-feature-flags` | Memory/Database/Redis feature flag drivers |
+| `monkeyslegion-webhooks` | HMAC signing, retry, delivery tracking |
+| `monkeyslegion-markdown` | Pure PHP Markdown renderer |
+| `monkeyslegion-search` | Null/Database/Meilisearch search engines |
+| `monkeyslegion-notifications` | Mail/Slack/Teams/Webhook channels |
+| `monkeyslegion-testing` | HTTP testing DSL, fakes, snapshots |
 
 ### Infrastructure
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `monkeyslegion-cli` | 2.1.0 | 35+ commands, React/Vue presets, TypeScript generator |
-| `monkeyslegion-cache` | 2.0.1 | PSR-16 cache (File, Redis, Memcached) |
-| `monkeyslegion-queue` | 2.0.0 | Background job processing |
-| `monkeyslegion-schedule` | 1.2.0 | Task scheduling + health monitor |
-| `monkeyslegion-mail` | 2.0.0 | SMTP, DKIM, queued mail |
-| `monkeyslegion-files` | 2.0.0 | Multi-driver storage, image processing |
-| `monkeyslegion-events` | 2.0.0 | PSR-14 event dispatcher |
-| `monkeyslegion-i18n` | 2.1.0 | Internationalization |
-| `monkeyslegion-telemetry` | 2.1.0 | Prometheus, OTLP tracing, structured logging |
-| `monkeyslegion-devtools` | 2.1.0 | Debug toolbar with 8 panels |
-| `monkeyslegion-openapi` | 1.1.0 | OpenAPI 3.1 + Swagger UI + versioning |
-| `monkeyslegion-resources` | 1.1.0 | JSON:API resources + TypeScript generator |
+| Package | Purpose |
+|---------|---------|
+| `monkeyslegion-cli` | 35+ commands, React/Vue presets, TypeScript generator |
+| `monkeyslegion-cache` | PSR-16 cache (File, Redis, Memcached) |
+| `monkeyslegion-queue` | Background job processing |
+| `monkeyslegion-schedule` | Task scheduling + health monitor |
+| `monkeyslegion-mail` | SMTP, DKIM, queued mail |
+| `monkeyslegion-files` | Multi-driver storage, image processing |
+| `monkeyslegion-events` | PSR-14 event dispatcher |
+| `monkeyslegion-i18n` | Internationalization |
+| `monkeyslegion-telemetry` | Prometheus, OTLP tracing, structured logging |
+| `monkeyslegion-devtools` | Debug toolbar with 8 panels |
+| `monkeyslegion-openapi` | OpenAPI 3.1 + Swagger UI + versioning |
+| `monkeyslegion-resources` | JSON:API resources + TypeScript generator |
 
 ---
 
