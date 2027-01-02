@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - '.github/workflows/agent-docs-artifact.yml'
+      - 'AGENTS.md'
+      - 'docs/guides/**'
       - 'bin/*agent-docs*'
       - 'bin/tests/*agent-docs*'
       - 'docker/agent-docs/**'
@@ -11,6 +13,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/agent-docs-artifact.yml'
+      - 'AGENTS.md'
+      - 'docs/guides/**'
       - 'bin/*agent-docs*'
       - 'bin/tests/*agent-docs*'
       - 'docker/agent-docs/**'

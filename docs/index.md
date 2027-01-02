@@ -2,6 +2,8 @@
 
 ## Guides
 
+- [Develop with a coding agent](guides/agent-workflow.md)
+
 - [Release policy](guides/release-policy.md)
 - [2.x support windows](guides/support-windows.md)
 - [Security](guides/security.md)

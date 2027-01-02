@@ -26,9 +26,14 @@ test('exports a versioned index, resolvable guide links and a complete combined 
   const index = await readFile(join(dest, 'llms.txt'), 'utf8');
   const full = await readFile(join(dest, 'llms-full.txt'), 'utf8');
   assert.match(index, /^# MonkeysLegion 2\.3\.1\n/);
+  assert.match(index, /AGENTS\.md/);
+  assert.ok(Buffer.byteLength(index) <= 4096, 'llms.txt should stay a small index');
+  const instructions = await readFile(new URL('../../AGENTS.md', import.meta.url));
+  assert.ok(instructions.length <= 4096, 'keep the always-loaded AGENTS.md under 4 KiB');
   assert.match(full, /\]\(guides\/entities\.md\)/);
   const guides = [...index.matchAll(/\]\((guides\/[\w-]+\.md)\)/g)].map((match) => match[1]);
   assert.ok(guides.includes('guides/authentication.md'));
+  assert.ok(guides.includes('guides/agent-workflow.md'));
   assert.equal(guides.length, (await readdir(join(dest, 'guides'))).length);
   for (const path of guides) {
     const content = await readFile(join(dest, path), 'utf8');

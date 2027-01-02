@@ -20,7 +20,7 @@ The framework, skeleton, and starter kits follow the **2.x** release line; their
 
 ## Documentation
 
-[Versioned docs and `llms.txt`](https://monkeyscloud.github.io/MonkeysLegion-Skeleton/llms.txt) · [Security guide](docs/guides/security.md) · [For Laravel developers](docs/guides/from-laravel.md) · [For Symfony developers](docs/guides/from-symfony.md)
+[Agent instructions](AGENTS.md) · [Versioned docs and `llms.txt`](https://monkeyscloud.github.io/MonkeysLegion-Skeleton/llms.txt) · [Security guide](docs/guides/security.md) · [For Laravel developers](docs/guides/from-laravel.md) · [For Symfony developers](docs/guides/from-symfony.md)
 
 ## Upgrade an existing app
 

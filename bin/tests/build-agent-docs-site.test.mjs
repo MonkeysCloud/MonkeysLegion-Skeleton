@@ -22,7 +22,7 @@ async function setup(t) {
     await writeFile(join(dir, 'planning/private.md'), 'Private planning sentinel');
   }
   // Model a release tag from before the migration guides were introduced.
-  for (const slug of ['support-windows', 'upgrading-2x', 'from-laravel', 'from-symfony']) {
+  for (const slug of ['agent-workflow', 'support-windows', 'upgrading-2x', 'from-laravel', 'from-symfony']) {
     await rm(join(old, 'docs/guides', `${slug}.md`));
   }
   const run = (...args) => spawnSync(process.execPath, [builder, '--out', out, ...args], {
@@ -58,7 +58,7 @@ test('builds site-wide indexes and keeps immutable releases separate from the de
     await assertLinks(out, `${version}/guides/getting-started.md`);
     const files = await readdir(join(out, version, 'guides'));
     assert.ok(files.includes('security.md'));
-    for (const slug of ['support-windows', 'upgrading-2x', 'from-laravel', 'from-symfony']) {
+    for (const slug of ['agent-workflow', 'support-windows', 'upgrading-2x', 'from-laravel', 'from-symfony']) {
       assert.equal(files.includes(`${slug}.md`), version === '2.10.0');
       if (version === '2.10.0') await assertLinks(out, `${version}/guides/${slug}.md`);
     }
