@@ -3,10 +3,10 @@
 # ═══════════════════════════════════════════════════════════════════════════════
 #
 # Central queue routing and driver config.
-# See: monkeyscloud/monkeyslegion-queue 2.0
+# See: monkeyscloud/monkeyslegion-queue 2.3
 
 queue {
-    # The default store to use (redis, database, null)
+    # The default store to use (redis, database, sqs, null)
     default = ${QUEUE_DEFAULT:"null"}
 
     # ─── Core queue behavior ─────────────────────────────────────────────────
@@ -34,6 +34,15 @@ queue {
         database {
             table        = ${QUEUE_DATABASE_TABLE:jobs}
             failed_table = ${QUEUE_DATABASE_FAILED_TABLE:failed_jobs}
+        }
+
+        # Opt in with QUEUE_DEFAULT=sqs and install aws/aws-sdk-php.
+        # Credentials come from the AWS SDK credential chain (prefer an IAM role).
+        sqs {
+            region     = ${AWS_DEFAULT_REGION:us-east-1}
+            url_prefix = ${QUEUE_SQS_URL_PREFIX:""}
+            endpoint   = ${QUEUE_SQS_ENDPOINT:""}
+            wait_time  = ${QUEUE_SQS_WAIT_TIME:1}
         }
 
         null {}

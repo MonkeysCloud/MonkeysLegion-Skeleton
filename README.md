@@ -486,7 +486,7 @@ The Skeleton requires the full `monkeyscloud/monkeyslegion` framework package:
 ```json
 {
     "require": {
-        "monkeyscloud/monkeyslegion": "^2.4.2"
+        "monkeyscloud/monkeyslegion": "^2.5"
     }
 }
 ```
@@ -720,3 +720,11 @@ MIT License — see [LICENSE](LICENSE) for details.
     </td>
   </tr>
 </table>
+
+## Optional SQS, CSV, SMS, and push
+
+- **SQS:** Install `aws/aws-sdk-php`, set `QUEUE_DEFAULT=sqs`, and configure `queue.stores.sqs` in `config/queue.mlc`. Prefer IAM role credentials. Create one standard SQS queue per application queue and one for failed jobs (by default `ml_queue-default` and `ml_queue-failed`). Set `QUEUE_VISIBILITY_TIMEOUT` higher than the worker timeout. See the [Queue guide](https://github.com/MonkeysCloud/MonkeysLegion-Queue#amazon-sqs).
+- **CSV:** Inject `MonkeysLegion\Serializer\Serializer` and call `toCsv()` or `fromCsv()`. Configure the delimiter, BOM, and formula escaping in `config/serializer.mlc`. Formula escaping is enabled in this template; any apostrophe it adds remains when the CSV is read back.
+- **SMS and push:** Add `"sms"` or `"push"` to `notifications.channels` in `config/notifications.mlc`. Leave credential fields `null` to read your provider’s credentials from the environment. Enable `ext-curl` (with HTTP/2 for APNs) and `ext-openssl` for push, and define `routeNotificationForSms()` or `routeNotificationForPush()` on the recipient. See the [Notifications guide](https://github.com/MonkeysCloud/MonkeysLegion-Notifications).
+
+The default queue and notification channels are unchanged. Never commit provider credentials.

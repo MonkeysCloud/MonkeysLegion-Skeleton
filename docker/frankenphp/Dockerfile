@@ -10,7 +10,7 @@ COPY composer.json ./
 COPY app app
 COPY src src
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer require --no-interaction --no-scripts --no-plugins --no-update \
-    monkeyscloud/monkeyslegion:2.4.0 monkeyscloud/monkeyslegion-runtime:0.1.0 \
+    monkeyscloud/monkeyslegion-runtime:0.1.0 \
     && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --no-dev --prefer-dist \
         --no-plugins --no-scripts --optimize-autoloader \
     && composer check-platform-reqs --no-dev

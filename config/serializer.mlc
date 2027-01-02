@@ -1,0 +1,19 @@
+# Serializer settings used by the framework's injectable Serializer.
+serializer {
+    naming_strategy = "snake_case"
+
+    json {
+        pretty_print = false
+    }
+
+    xml {
+        root_tag = "root"
+    }
+
+    csv {
+        delimiter = ","
+        bom = false
+        # Protect spreadsheet users from formulas in exported text.
+        escape_formulas = true
+    }
+}
