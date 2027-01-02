@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 
 // Read only curated public guides, never the entire checkout or docs tree.
 const guides = [
+  ['Coding agent workflow', 'agent-workflow', 'Find the right source, guide, and test without loading the whole bundle.', true],
   ['Getting started', 'getting-started', 'Install and run your first application.'],
   ['Architecture', 'architecture', 'Request lifecycle, dependency injection, and configuration.'],
   ['Controllers', 'controllers', 'Web and API controllers and request DTOs.'],
@@ -47,13 +48,16 @@ export function renderSnapshot(version, files, prefix = '') {
   const title = `# MonkeysLegion ${version}\n\n> Application development guides for the MonkeysLegion skeleton.\n`;
   const index = files.map(({ name, path, description }) => `- [${name}](${prefix}${path}): ${description}`).join('\n');
   const guidePaths = new Set(files.map(({ path }) => path));
+  const orientation = guidePaths.has('guides/agent-workflow.md')
+    ? '\nStart with the project’s `AGENTS.md`, then fetch only the guide you need. Use the combined file for offline indexing.\n'
+    : '';
   const full = files.map(({ path, content }) => {
     const linkedContent = content.replace(/\]\(([\w-]+\.md)(#[^)]*)?\)/g, (link, target, anchor = '') =>
       guidePaths.has(`guides/${target}`) ? `](${prefix}guides/${target}${anchor})` : link);
     return `<!-- Source: ${prefix}${path} -->\n\n${linkedContent}`;
   }).join('\n\n---\n\n');
   return {
-    index: `${title}\n## Guides\n\n${index}\n\n## Optional\n\n- [Combined guides](llms-full.txt): All selected guides in one file.\n`,
+    index: `${title}${orientation}\n## Guides\n\n${index}\n\n## Optional\n\n- [Combined guides](llms-full.txt): All selected guides in one file.\n`,
     full: `${title}\n${full}\n`,
   };
 }

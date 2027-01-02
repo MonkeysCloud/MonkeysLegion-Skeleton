@@ -1,5 +1,7 @@
 # Export documentation for coding agents
 
+For day-to-day coding, use the [agent workflow](agent-workflow.md). Start with the index and retrieve individual guides; the full bundle is optional.
+
 The skeleton can build a portable documentation snapshot from a curated list of public guides. Use Node.js 20 or later. Run the exporter from the documentation source that matches the release you are preparing:
 
 ```sh
