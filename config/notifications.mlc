@@ -1,6 +1,7 @@
 # Notifications Configuration
 #
-# Channels: mail, slack, teams, webhook, database
+# Mail and database are always available. Opt in to slack, teams, webhook, sms or push here.
+# Destinations for Slack, Teams and webhooks come from the notifiable.
 
 notifications {
     channels = ["mail"]
@@ -15,5 +16,46 @@ notifications {
 
     database {
         table = "notifications"
+    }
+
+    # Null credential fields below use the corresponding environment variables.
+    # Keep them as null to preserve phone numbers, keys and JSON as text.
+    sms {
+        # twilio or vonage
+        driver = ${SMS_DRIVER:twilio}
+
+        twilio {
+            account_sid = null
+            auth_token  = null
+            # A number, a sender name, or the ID of a messaging service
+            from        = null
+        }
+
+        vonage {
+            api_key    = null
+            api_secret = null
+            from       = null
+        }
+    }
+
+    push {
+        # The service of device tokens that are plain text: fcm or apns
+        default = ${PUSH_DEFAULT:fcm}
+
+        fcm {
+            # The service account file from the Firebase console, or its content
+            credentials = null
+        }
+
+        apns {
+            team_id     = null
+            key_id      = null
+            # The bundle ID of the app
+            topic       = null
+            # The .p8 file, or its content
+            private_key = null
+            # true for apps that Xcode installed
+            sandbox     = ${APNS_SANDBOX:false}
+        }
     }
 }
